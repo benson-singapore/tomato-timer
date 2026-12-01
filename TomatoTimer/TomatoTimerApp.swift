@@ -43,6 +43,10 @@ private struct TimerStatusMenu: View {
         Divider()
         @Bindable var settings = app.settings
         Toggle("刘海计时提示", isOn: $settings.showNotchActivity)
+        if let title = app.updateMenuTitle {
+            Divider()
+            Button(title) { app.openUpdateRelease() }
+        }
     }
 }
 
@@ -57,6 +61,11 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private var notch: NotchActivityController?
     private let navigation = ManagementNavigation()
     private var managementWindow: NSWindow?
+
+    fileprivate var updateMenuTitle: String? {
+        guard updateChecker.hasUpdate, let release = updateChecker.latestRelease else { return nil }
+        return "有新版本 v\(release.version)…"
+    }
 
     override init() {
         let settings = Settings()
@@ -129,6 +138,10 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         add("设置…", #selector(showSettings))
         menu.addItem(.separator())
         add("刘海计时提示", #selector(toggleNotchActivity), checked: settings.showNotchActivity)
+        if let title = updateMenuTitle {
+            menu.addItem(.separator())
+            add(title, #selector(openUpdateRelease))
+        }
         return menu
     }
 
@@ -149,6 +162,7 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     @objc private func toggleNotchActivity() { settings.showNotchActivity.toggle() }
+    @objc fileprivate func openUpdateRelease() { updateChecker.openReleasePage() }
     @objc func showStats() { showManagement(.stats) }
     @objc func showHistory() { showManagement(.history) }
     @objc func showSettings() { showManagement(.settings) }
@@ -174,7 +188,8 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             window.delegate = self
             window.isReleasedWhenClosed = false
             let host = NSHostingController(rootView: ManagementWindow(
-                navigation: navigation, settings: settings, timer: timer, stats: stats, alertSounds: alertSounds
+                navigation: navigation, settings: settings, timer: timer, stats: stats,
+                alertSounds: alertSounds, updateChecker: updateChecker
             ))
             host.sizingOptions = []
             window.contentViewController = host

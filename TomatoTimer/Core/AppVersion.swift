@@ -14,7 +14,8 @@ struct AppVersion {
         self.build = build
     }
 
-    var displayText: String { "版本 \(version) (\(build))" }
+    var versionAndBuild: String { "\(version) (\(build))" }
+    var displayText: String { "版本 \(versionAndBuild)" }
 }
 
 struct StableVersion: Comparable {

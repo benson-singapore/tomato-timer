@@ -33,9 +33,13 @@ final class UpdateChecker {
     private(set) var latestRelease: UpdateRelease?
     private(set) var lastCheckedAt: Date?
     private(set) var isChecking = false
-    var hasUpdate: Bool {
+    var hasNewerRelease: Bool {
         guard let release = latestRelease, let installedVersion,
               release.comparisonVersion > installedVersion else { return false }
+        return true
+    }
+    var hasUpdate: Bool {
+        guard hasNewerRelease, let release = latestRelease else { return false }
         return ignoredVersion.map { release.comparisonVersion > $0 } ?? true
     }
 

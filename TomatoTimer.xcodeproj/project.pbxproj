@@ -26,6 +26,7 @@
 		670F90643651188CAD2D666D /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD3E8474FD89DFA6F6796EFF /* SettingsWindow.swift */; };
 		74AF2134CC4768FE73A0F184 /* TimerPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBF307F8C94BFB53A033DFB9 /* TimerPresentation.swift */; };
 		86E1774C7B815098EE294265 /* StatsServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5CF12D5A774DD335B7C3BDB /* StatsServiceTests.swift */; };
+		870DDCCDAB2E4AB951045363 /* UpdateReleaseLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EFF8B7DA4663275BE2AE8E5 /* UpdateReleaseLink.swift */; };
 		96E7769481CD462E27C9184F /* ManagementWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37A55BE599B2AA2892AA3279 /* ManagementWindow.swift */; };
 		9F5530AC68E9EDE9B9E1C6D6 /* WindowPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BF22A735E499203B3B18B46 /* WindowPalette.swift */; };
 		A295CACDD0F6D769386F3C6C /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49EAA1C136FF35549E48A57 /* Settings.swift */; };
@@ -58,6 +59,7 @@
 		2DA882A32A3636F2975C1B54 /* TimerEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerEditor.swift; sourceTree = "<group>"; };
 		37A55BE599B2AA2892AA3279 /* ManagementWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManagementWindow.swift; sourceTree = "<group>"; };
 		3DBB414DAFE08A5BBC8B5D01 /* FocusHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusHistoryView.swift; sourceTree = "<group>"; };
+		4EFF8B7DA4663275BE2AE8E5 /* UpdateReleaseLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateReleaseLink.swift; sourceTree = "<group>"; };
 		501D8FAE1B820F14840C5555 /* TomatoTimerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TomatoTimerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5DE06529ECC075AF37151AED /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		67463100524F3F930C1889CD /* TomatoTimerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TomatoTimerApp.swift; sourceTree = "<group>"; };
@@ -148,6 +150,7 @@
 				37A55BE599B2AA2892AA3279 /* ManagementWindow.swift */,
 				CD3E8474FD89DFA6F6796EFF /* SettingsWindow.swift */,
 				F00FBFC278D510D46DDB4393 /* StatsWindow.swift */,
+				4EFF8B7DA4663275BE2AE8E5 /* UpdateReleaseLink.swift */,
 				8BF22A735E499203B3B18B46 /* WindowPalette.swift */,
 			);
 			path = Windows;
@@ -283,6 +286,7 @@
 				ADD623C61630C321691D0401 /* TomatoPanel.swift in Sources */,
 				4AA43E92832B81F6B724332B /* TomatoTimerApp.swift in Sources */,
 				2FBB3455F5F059A656908B81 /* UpdateChecker.swift in Sources */,
+				870DDCCDAB2E4AB951045363 /* UpdateReleaseLink.swift in Sources */,
 				9F5530AC68E9EDE9B9E1C6D6 /* WindowPalette.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

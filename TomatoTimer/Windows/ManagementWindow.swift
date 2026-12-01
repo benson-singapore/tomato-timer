@@ -30,6 +30,7 @@ struct ManagementWindow: View {
     let timer: TimerEngine
     let stats: StatsService
     let alertSounds: AlertSoundService
+    let updateChecker: UpdateChecker
 
     @Environment(\.colorScheme) private var scheme
     private var palette: WindowPalette { WindowPalette(scheme) }
@@ -84,15 +85,32 @@ struct ManagementWindow: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(navigation.section == item ? .isSelected : [])
             }
-            Spacer()
+            Spacer(minLength: 14)
+            versionFooter
         }
-        .padding(16)
-        .padding(.top, 8)
+        .padding(.horizontal, 14)
+        .padding(.top, 24)
+        .padding(.bottom, 14)
         .frame(width: 184)
         .frame(maxHeight: .infinity)
         .background(palette.field)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("管理导航")
+    }
+
+    private var versionFooter: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Rectangle().fill(palette.line).frame(height: 1)
+                .accessibilityHidden(true)
+                .padding(.bottom, 9)
+            Text(updateChecker.currentVersion.displayText)
+                .font(.system(size: 12))
+                .foregroundStyle(palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if updateChecker.hasUpdate, let release = updateChecker.latestRelease {
+                UpdateReleaseLink(release: release) { updateChecker.openReleasePage() }
+            }
+        }
     }
 
     @ViewBuilder
@@ -103,7 +121,7 @@ struct ManagementWindow: View {
         case .history:
             FocusHistoryView(stats: stats, timer: timer)
         case .settings:
-            SettingsWindow(settings: settings, alertSounds: alertSounds)
+            SettingsWindow(settings: settings, alertSounds: alertSounds, updateChecker: updateChecker)
         }
     }
 }
