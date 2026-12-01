@@ -64,11 +64,17 @@ final class TimerEngine {
     func start() {
         guard state == .idle || state == .finished else { return }
         if state == .finished { phase = phaseAfterFinish }
-        let startedAt = now()
-        roundStart = startedAt
+        startRound(at: now())
+    }
+
+    private func startRound(at startedAt: Date, following previousDeadline: Date? = nil) {
         roundTag = phase == .focus ? tag : nil
         roundDuration = settings.duration(for: phase)
-        sampledRemaining = roundDuration
+        let elapsed = max(0, previousDeadline.map { startedAt.timeIntervalSince($0) } ?? 0)
+        // A long suspension cannot complete a phase that the user never saw start.
+        let carriedTime = elapsed < roundDuration ? elapsed : 0
+        roundStart = startedAt.addingTimeInterval(-carriedTime)
+        sampledRemaining = roundDuration - carriedTime
         beginRunning(at: startedAt)
         notifications?.requestAuthorization()
     }
@@ -158,6 +164,9 @@ final class TimerEngine {
         state = .finished
         notifications?.notifyCompletion(of: finishedPhase, soundEnabled: settings.soundEnabled)
         onPhaseFinished?(finishedPhase)
-        if state == .finished && settings.autoAdvance { start() }
+        if state == .finished && settings.autoAdvance {
+            phase = phaseAfterFinish
+            startRound(at: now(), following: end)
+        }
     }
 }

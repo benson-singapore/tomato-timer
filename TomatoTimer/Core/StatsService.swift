@@ -27,6 +27,24 @@ struct DailyFocusTotals: Identifiable {
     var id: Date { day }
 }
 
+struct FocusBucket {
+    let start: Date
+    let totals: FocusTotals
+}
+
+struct FocusTagTotals: Identifiable {
+    let tag: String?
+    let totals: FocusTotals
+
+    var id: String? { tag }
+}
+
+struct FocusBreakdown {
+    fileprivate(set) var totals = FocusTotals()
+    fileprivate(set) var buckets: [FocusBucket] = []
+    fileprivate(set) var tags: [FocusTagTotals] = []
+}
+
 @MainActor
 final class StatsService {
     private var modelContext: ModelContext?
@@ -49,15 +67,7 @@ final class StatsService {
     }
 
     func summary(for period: StatsPeriod, asOf date: Date = .now) throws -> FocusTotals {
-        let component: Calendar.Component
-        switch period {
-        case .today: component = .day
-        case .week: component = .weekOfYear
-        case .month: component = .month
-        }
-        guard let interval = calendar.dateInterval(of: component, for: date) else {
-            return FocusTotals()
-        }
+        guard let interval = periodInterval(period, asOf: date) else { return FocusTotals() }
         let sessions = try context().fetch(descriptor(in: interval, asOf: date))
         return sessions.reduce(into: FocusTotals()) { $0.add($1) }
     }
@@ -75,6 +85,49 @@ final class StatsService {
             totalsByDay[calendar.startOfDay(for: session.end), default: FocusTotals()].add(session)
         }
         return days.map { DailyFocusTotals(day: $0, totals: totalsByDay[$0] ?? FocusTotals()) }
+    }
+
+    func breakdown(for period: StatsPeriod, asOf date: Date = .now) throws -> FocusBreakdown {
+        guard let interval = periodInterval(period, asOf: date) else { return FocusBreakdown() }
+        let unit: Calendar.Component = period == .today ? .hour : .day
+        let sessions = try context().fetch(descriptor(in: interval, asOf: date))
+        var result = FocusBreakdown()
+        var byTime: [Date: FocusTotals] = [:]
+        var byTag: [String?: FocusTotals] = [:]
+        for session in sessions {
+            result.totals.add(session)
+            if let bucket = calendar.dateInterval(of: unit, for: session.end)?.start {
+                byTime[bucket, default: FocusTotals()].add(session)
+            }
+            byTag[session.tag, default: FocusTotals()].add(session)
+        }
+        var bucket = interval.start
+        while bucket < interval.end {
+            result.buckets.append(FocusBucket(start: bucket, totals: byTime[bucket] ?? FocusTotals()))
+            guard let next = calendar.date(byAdding: unit, value: 1, to: bucket) else { break }
+            bucket = next
+        }
+        result.tags = byTag.map { FocusTagTotals(tag: $0.key, totals: $0.value) }
+            .sorted {
+                switch ($0.tag, $1.tag) {
+                case (nil, _): return false
+                case (_, nil): return true
+                case let (left?, right?):
+                    if $0.totals.duration != $1.totals.duration { return $0.totals.duration > $1.totals.duration }
+                    return left.localizedStandardCompare(right) == .orderedAscending
+                }
+            }
+        return result
+    }
+
+    private func periodInterval(_ period: StatsPeriod, asOf date: Date) -> DateInterval? {
+        let component: Calendar.Component
+        switch period {
+        case .today: component = .day
+        case .week: component = .weekOfYear
+        case .month: component = .month
+        }
+        return calendar.dateInterval(of: component, for: date)
     }
 
     /// An unfinished today keeps yesterday's streak active until the day ends.
