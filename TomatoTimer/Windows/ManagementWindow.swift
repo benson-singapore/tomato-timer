@@ -4,6 +4,7 @@ enum ManagementSection: String, CaseIterable, Identifiable {
     case stats = "专注统计"
     case history = "专注记录"
     case settings = "设置"
+    case about = "关于"
 
     var id: Self { self }
     var symbol: String {
@@ -11,6 +12,7 @@ enum ManagementSection: String, CaseIterable, Identifiable {
         case .stats: "chart.bar.xaxis"
         case .history: "clock.arrow.circlepath"
         case .settings: "slider.horizontal.3"
+        case .about: "info.circle"
         }
     }
 }
@@ -69,20 +71,27 @@ struct ManagementWindow: View {
                 Button {
                     navigation.section = item
                 } label: {
-                    Label(item.rawValue, systemImage: item.symbol)
-                        .font(.system(size: 13, weight: navigation.section == item ? .semibold : .regular))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 10)
-                        .foregroundStyle(navigation.section == item ? palette.accent : palette.ink)
-                        .background {
-                            if navigation.section == item {
-                                RoundedRectangle(cornerRadius: 8).fill(palette.accent.opacity(0.12))
-                            }
+                    HStack {
+                        Label(item.rawValue, systemImage: item.symbol)
+                        if item == .about && updateChecker.hasUpdate {
+                            Spacer()
+                            updateDot
                         }
-                        .contentShape(Rectangle())
+                    }
+                    .font(.system(size: 13, weight: navigation.section == item ? .semibold : .regular))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 10)
+                    .foregroundStyle(navigation.section == item ? palette.accent : palette.ink)
+                    .background {
+                        if navigation.section == item {
+                            RoundedRectangle(cornerRadius: 8).fill(palette.accent.opacity(0.12))
+                        }
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityHint(item == .about && updateChecker.hasUpdate ? "有新版本" : "")
                 .accessibilityAddTraits(navigation.section == item ? .isSelected : [])
             }
             Spacer(minLength: 14)
@@ -103,14 +112,38 @@ struct ManagementWindow: View {
             Rectangle().fill(palette.line).frame(height: 1)
                 .accessibilityHidden(true)
                 .padding(.bottom, 9)
-            Text(updateChecker.currentVersion.displayText)
+            Button {
+                navigation.section = .about
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(updateChecker.currentVersion.displayText)
+                        .foregroundStyle(palette.muted)
+                    if updateChecker.hasUpdate, let release = updateChecker.latestRelease {
+                        HStack(spacing: 6) {
+                            updateDot
+                            Text("新版本 v\(release.version)")
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 9, weight: .semibold))
+                                .accessibilityHidden(true)
+                        }
+                        .foregroundStyle(palette.updateLink)
+                    }
+                }
                 .font(.system(size: 12))
-                .foregroundStyle(palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
-            if updateChecker.hasUpdate, let release = updateChecker.latestRelease {
-                UpdateReleaseLink(release: release) { updateChecker.openReleasePage() }
+                .frame(minHeight: 24, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityHint("打开关于页面")
         }
+    }
+
+    private var updateDot: some View {
+        Circle()
+            .fill(palette.updateDot)
+            .frame(width: 7, height: 7)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder
@@ -121,7 +154,9 @@ struct ManagementWindow: View {
         case .history:
             FocusHistoryView(stats: stats, timer: timer)
         case .settings:
-            SettingsWindow(settings: settings, alertSounds: alertSounds, updateChecker: updateChecker)
+            SettingsWindow(settings: settings, alertSounds: alertSounds)
+        case .about:
+            AboutWindow(settings: settings, updateChecker: updateChecker)
         }
     }
 }
