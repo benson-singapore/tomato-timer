@@ -1,0 +1,241 @@
+import XCTest
+@testable import TomatoTimer
+
+final class TimerEngineTests: XCTestCase {
+    @MainActor
+    func testStartPauseResumeSkipAndReset() {
+        let fixture = Fixture()
+        let timer = fixture.timer
+        XCTAssertEqual(timer.phase, .focus)
+        XCTAssertEqual(timer.state, .idle)
+        XCTAssertEqual(timer.remaining, 1_500)
+        XCTAssertEqual(timer.progress, 0)
+
+        timer.start()
+        XCTAssertEqual(timer.state, .running)
+        fixture.advance(20.25)
+        timer.pause()
+        XCTAssertEqual(timer.state, .paused)
+        XCTAssertEqual(timer.remaining, 1_479.75, accuracy: 0.001)
+        fixture.advance(300)
+        timer.refresh()
+        XCTAssertEqual(timer.remaining, 1_479.75, accuracy: 0.001)
+
+        timer.resume()
+        fixture.advance(30)
+        timer.refresh()
+        XCTAssertEqual(timer.state, .running)
+        XCTAssertEqual(timer.remaining, 1_449.75, accuracy: 0.001)
+        XCTAssertEqual(timer.progress, 50.25 / 1_500, accuracy: 0.001)
+
+        timer.skip()
+        XCTAssertEqual(timer.phase, .shortBreak)
+        XCTAssertEqual(timer.state, .idle)
+        XCTAssertEqual(timer.remaining, 300)
+        timer.start()
+        fixture.advance(30)
+        timer.reset()
+        XCTAssertEqual(timer.phase, .shortBreak)
+        XCTAssertEqual(timer.state, .idle)
+        XCTAssertEqual(timer.remaining, 300)
+        XCTAssertEqual(timer.completedFocusCount, 0)
+        XCTAssertTrue(fixture.sessions.isEmpty)
+    }
+
+    @MainActor
+    func testFourthCompletedFocusStartsLongBreak() {
+        let fixture = Fixture()
+        let timer = fixture.timer
+        for round in 1...4 {
+            timer.start()
+            fixture.advance(1_500)
+            timer.refresh()
+            XCTAssertEqual(timer.phase, .focus)
+            XCTAssertEqual(timer.state, .finished)
+            XCTAssertEqual(timer.completedFocusCount, round)
+            XCTAssertEqual(timer.nextPhase, round == 4 ? .longBreak : .shortBreak)
+            timer.start()
+            XCTAssertEqual(timer.phase, round == 4 ? .longBreak : .shortBreak)
+            XCTAssertEqual(timer.remaining, round == 4 ? 900 : 300)
+            if round < 4 {
+                fixture.advance(300)
+                timer.refresh()
+                XCTAssertEqual(timer.nextPhase, .focus)
+                XCTAssertEqual(timer.completedFocusCount, round)
+            }
+        }
+        XCTAssertEqual(fixture.sessions.count, 4)
+    }
+
+    @MainActor
+    func testDurationEditsApplyToTheNextRound() {
+        let fixture = Fixture()
+        let timer = fixture.timer
+        fixture.settings.focusMinutes = 2
+        XCTAssertEqual(timer.remaining, 120)
+        timer.start()
+        fixture.advance(10)
+        timer.pause()
+        fixture.settings.focusMinutes = 3
+        fixture.settings.shortBreakMinutes = 1
+        XCTAssertEqual(timer.remaining, 110)
+        timer.resume()
+        fixture.advance(110)
+        timer.refresh()
+        XCTAssertEqual(timer.state, .finished)
+        XCTAssertEqual(fixture.sessions.first?.duration, 120)
+
+        timer.start()
+        XCTAssertEqual(timer.remaining, 60)
+        timer.skip()
+        XCTAssertEqual(timer.phase, .focus)
+        XCTAssertEqual(timer.remaining, 180)
+    }
+
+    @MainActor
+    func testDeadlineAfterSparseRefreshesRecordsOnlyOnceAtTheOriginalDeadline() throws {
+        let fixture = Fixture()
+        fixture.settings.focusMinutes = 60
+        let timer = fixture.timer
+        let initialDate = fixture.date
+        var completed: [TimerPhase] = []
+        timer.tag = "写作"
+        timer.onPhaseFinished = { completed.append($0) }
+        timer.start()
+
+        fixture.advance(3_599.75)
+        timer.refresh()
+        XCTAssertEqual(timer.remaining, 0.25, accuracy: 0.001)
+        fixture.advance(300)
+        timer.refresh()
+        timer.refresh()
+
+        XCTAssertEqual(timer.state, .finished)
+        XCTAssertEqual(timer.remaining, 0)
+        XCTAssertEqual(timer.progress, 1)
+        XCTAssertEqual(completed, [.focus])
+        XCTAssertEqual(fixture.sessions.count, 1)
+        let session = try XCTUnwrap(fixture.sessions.first)
+        XCTAssertEqual(session.phase, .focus)
+        XCTAssertEqual(session.tag, "写作")
+        XCTAssertEqual(session.start, initialDate)
+        XCTAssertEqual(session.end, initialDate.addingTimeInterval(3_600))
+        XCTAssertEqual(session.duration, 3_600)
+    }
+
+    @MainActor
+    func testScheduledRefreshSamplesClockWhileRunning() async {
+        let fixture = Fixture()
+        let timer = fixture.makeTimer(automaticallyRefresh: true)
+        let finished = expectation(description: "Run-loop timer checks the deadline")
+        timer.onPhaseFinished = { _ in finished.fulfill() }
+        timer.start()
+        fixture.advance(1_500)
+        await fulfillment(of: [finished], timeout: 5)
+        XCTAssertEqual(timer.state, .finished)
+    }
+
+    @MainActor
+    func testSettingsReloadAllValuesAndClearWindowPosition() {
+        let fixture = Fixture()
+        let settings = fixture.settings
+        settings.focusMinutes = 40
+        settings.shortBreakMinutes = 7
+        settings.longBreakMinutes = 20
+        settings.longBreakInterval = 3
+        settings.soundEnabled = false
+        settings.autoAdvance = true
+        settings.alwaysOnTop = true
+        settings.opacity = 0.7
+        settings.windowPosition = CGPoint(x: -40.5, y: 23.25)
+
+        let reloaded = fixture.reloadSettings()
+        XCTAssertEqual(reloaded.focusMinutes, 40)
+        XCTAssertEqual(reloaded.shortBreakMinutes, 7)
+        XCTAssertEqual(reloaded.longBreakMinutes, 20)
+        XCTAssertEqual(reloaded.longBreakInterval, 3)
+        XCTAssertFalse(reloaded.soundEnabled)
+        XCTAssertTrue(reloaded.autoAdvance)
+        XCTAssertTrue(reloaded.alwaysOnTop)
+        XCTAssertEqual(reloaded.opacity, 0.7)
+        XCTAssertEqual(reloaded.windowPosition, CGPoint(x: -40.5, y: 23.25))
+        reloaded.windowPosition = nil
+        XCTAssertNil(fixture.reloadSettings().windowPosition)
+    }
+
+    @MainActor
+    func testAutoAdvanceReportsCompletedPhaseBeforeStartingNextAndHonorsSoundSetting() {
+        let notifications = NotificationSpy()
+        let fixture = Fixture(notifications: notifications)
+        let timer = fixture.timer
+        fixture.settings.autoAdvance = true
+        fixture.settings.soundEnabled = false
+        timer.onPhaseFinished = { [weak timer] phase in
+            XCTAssertEqual(phase, .focus)
+            XCTAssertEqual(timer?.state, .finished)
+            XCTAssertEqual(timer?.nextPhase, .shortBreak)
+        }
+        timer.start()
+        XCTAssertEqual(notifications.authorizationRequests, 1)
+        fixture.advance(1_800)
+        timer.pause()
+        XCTAssertEqual(timer.phase, .shortBreak)
+        XCTAssertEqual(timer.state, .running)
+        XCTAssertEqual(timer.remaining, 300)
+        XCTAssertEqual(notifications.completions.map(\.phase), [.focus])
+        XCTAssertEqual(notifications.completions.map(\.sound), [false])
+    }
+}
+
+@MainActor
+private final class Fixture {
+    private let suite = "TomatoTimerTests.\(UUID())"
+    private let defaults: UserDefaults
+    let settings: Settings
+    var date = Date(timeIntervalSince1970: 1_800_000_000)
+    var sessions: [FocusSession] = []
+    private let notifications: NotificationSpy?
+
+    init(notifications: NotificationSpy? = nil) {
+        let defaults = UserDefaults(suiteName: suite)!
+        self.defaults = defaults
+        settings = Settings(defaults: defaults)
+        self.notifications = notifications
+    }
+
+    deinit {
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    lazy var timer = makeTimer()
+
+    func makeTimer(automaticallyRefresh: Bool = false) -> TimerEngine {
+        TimerEngine(
+            settings: settings,
+            notifications: notifications,
+            recordFocus: { [weak self] in self?.sessions.append($0) },
+            now: { [unowned self] in date },
+            automaticallyRefresh: automaticallyRefresh
+        )
+    }
+
+    func reloadSettings() -> Settings {
+        Settings(defaults: defaults)
+    }
+
+    func advance(_ seconds: TimeInterval) {
+        date = date.addingTimeInterval(seconds)
+    }
+}
+
+@MainActor
+private final class NotificationSpy: PhaseNotifying {
+    private(set) var authorizationRequests = 0
+    private(set) var completions: [(phase: TimerPhase, sound: Bool)] = []
+
+    func requestAuthorization() { authorizationRequests += 1 }
+
+    func notifyCompletion(of phase: TimerPhase, soundEnabled: Bool) {
+        completions.append((phase, soundEnabled))
+    }
+}

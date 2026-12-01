@@ -18,3 +18,22 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "-"
+  TomatoTimerTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [TomatoTimerTests]
+    dependencies:
+      - target: TomatoTimer
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/TomatoTimer.app/Contents/MacOS/TomatoTimer"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  TomatoTimer:
+    build:
+      targets:
+        TomatoTimer: all
+    test:
+      targets: [TomatoTimerTests]

@@ -7,20 +7,39 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		18DA8978C3FA7D12FF933A6A /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DE06529ECC075AF37151AED /* NotificationService.swift */; };
+		1D10F5E6520A4C57F9460A0C /* TimerEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B5643020798BC8CBCD39DD3 /* TimerEngineTests.swift */; };
+		3086063EF83F8000E96C804A /* TimerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15E1A94C9F906EB11BDC9C1F /* TimerEngine.swift */; };
 		4AA43E92832B81F6B724332B /* TomatoTimerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67463100524F3F930C1889CD /* TomatoTimerApp.swift */; };
 		53D0B28875BE2FC1C592C0CC /* TimerPhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BC156427EBAD4902EF86AF6 /* TimerPhase.swift */; };
 		5C6B8921935E5CAE1B3919E2 /* FocusSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9FD2A1495431305873F4E5D /* FocusSession.swift */; };
 		5F8B9C5CDD12AF133257B535 /* StatsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB064953C2B5B431DC6E6713 /* StatsService.swift */; };
+		86E1774C7B815098EE294265 /* StatsServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5CF12D5A774DD335B7C3BDB /* StatsServiceTests.swift */; };
 		A295CACDD0F6D769386F3C6C /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49EAA1C136FF35549E48A57 /* Settings.swift */; };
 		F1C8865C4F777D1F5FCD0382 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E74AB3E7C7D93C658F3818AD /* ContentView.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		644E2013F6805325322A35AD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DA4F13BBF53F209F6402495E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F98258D09D7126F013B7A73C;
+			remoteInfo = TomatoTimer;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		15E1A94C9F906EB11BDC9C1F /* TimerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerEngine.swift; sourceTree = "<group>"; };
+		2B5643020798BC8CBCD39DD3 /* TimerEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerEngineTests.swift; sourceTree = "<group>"; };
 		2BC156427EBAD4902EF86AF6 /* TimerPhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerPhase.swift; sourceTree = "<group>"; };
+		501D8FAE1B820F14840C5555 /* TomatoTimerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TomatoTimerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5DE06529ECC075AF37151AED /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		67463100524F3F930C1889CD /* TomatoTimerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TomatoTimerApp.swift; sourceTree = "<group>"; };
 		C9FD2A1495431305873F4E5D /* FocusSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSession.swift; sourceTree = "<group>"; };
 		D28FDF487D587B4A91FE777F /* TomatoTimer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TomatoTimer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D49EAA1C136FF35549E48A57 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		D5CF12D5A774DD335B7C3BDB /* StatsServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsServiceTests.swift; sourceTree = "<group>"; };
 		E74AB3E7C7D93C658F3818AD /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		FB064953C2B5B431DC6E6713 /* StatsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -40,6 +59,7 @@
 			isa = PBXGroup;
 			children = (
 				0961BCF8A5B7CFD0B61B18E1 /* TomatoTimer */,
+				847F210A9F04265A6A523EAE /* TomatoTimerTests */,
 				CFE34E28B20A34959919F2E9 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -48,17 +68,29 @@
 			isa = PBXGroup;
 			children = (
 				C9FD2A1495431305873F4E5D /* FocusSession.swift */,
+				5DE06529ECC075AF37151AED /* NotificationService.swift */,
 				D49EAA1C136FF35549E48A57 /* Settings.swift */,
 				FB064953C2B5B431DC6E6713 /* StatsService.swift */,
+				15E1A94C9F906EB11BDC9C1F /* TimerEngine.swift */,
 				2BC156427EBAD4902EF86AF6 /* TimerPhase.swift */,
 			);
 			path = Core;
+			sourceTree = "<group>";
+		};
+		847F210A9F04265A6A523EAE /* TomatoTimerTests */ = {
+			isa = PBXGroup;
+			children = (
+				D5CF12D5A774DD335B7C3BDB /* StatsServiceTests.swift */,
+				2B5643020798BC8CBCD39DD3 /* TimerEngineTests.swift */,
+			);
+			path = TomatoTimerTests;
 			sourceTree = "<group>";
 		};
 		CFE34E28B20A34959919F2E9 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				D28FDF487D587B4A91FE777F /* TomatoTimer.app */,
+				501D8FAE1B820F14840C5555 /* TomatoTimerTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -66,6 +98,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		742B67FE4680B2DB3608F32D /* TomatoTimerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9ED0312A12AB5CE2D0D7B41B /* Build configuration list for PBXNativeTarget "TomatoTimerTests" */;
+			buildPhases = (
+				3AA396055E051CDFAA1EEF7B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1A450E239E55A8B3F3A82DB7 /* PBXTargetDependency */,
+			);
+			name = TomatoTimerTests;
+			packageProductDependencies = (
+			);
+			productName = TomatoTimerTests;
+			productReference = 501D8FAE1B820F14840C5555 /* TomatoTimerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		F98258D09D7126F013B7A73C /* TomatoTimer */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 754BECF0392D3BB7AEEEC11C /* Build configuration list for PBXNativeTarget "TomatoTimer" */;
@@ -112,25 +162,45 @@
 			projectRoot = "";
 			targets = (
 				F98258D09D7126F013B7A73C /* TomatoTimer */,
+				742B67FE4680B2DB3608F32D /* TomatoTimerTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXSourcesBuildPhase section */
+		3AA396055E051CDFAA1EEF7B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				86E1774C7B815098EE294265 /* StatsServiceTests.swift in Sources */,
+				1D10F5E6520A4C57F9460A0C /* TimerEngineTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D1317CA3B78B882C1C28B68A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				F1C8865C4F777D1F5FCD0382 /* ContentView.swift in Sources */,
 				5C6B8921935E5CAE1B3919E2 /* FocusSession.swift in Sources */,
+				18DA8978C3FA7D12FF933A6A /* NotificationService.swift in Sources */,
 				A295CACDD0F6D769386F3C6C /* Settings.swift in Sources */,
 				5F8B9C5CDD12AF133257B535 /* StatsService.swift in Sources */,
+				3086063EF83F8000E96C804A /* TimerEngine.swift in Sources */,
 				53D0B28875BE2FC1C592C0CC /* TimerPhase.swift in Sources */,
 				4AA43E92832B81F6B724332B /* TomatoTimerApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1A450E239E55A8B3F3A82DB7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F98258D09D7126F013B7A73C /* TomatoTimer */;
+			targetProxy = 644E2013F6805325322A35AD /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		418D706EC17009BD24748DA4 /* Release */ = {
@@ -252,6 +322,24 @@
 			};
 			name = Debug;
 		};
+		5667DF133CF16701108BB30C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.benson.TomatoTimerTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TomatoTimer.app/Contents/MacOS/TomatoTimer";
+			};
+			name = Release;
+		};
 		6EAEAA5FBB28D22743AFEC23 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -270,6 +358,24 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.benson.TomatoTimer;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		9D8D55FF7B6142EA9D9737FE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.benson.TomatoTimerTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TomatoTimer.app/Contents/MacOS/TomatoTimer";
 			};
 			name = Debug;
 		};
@@ -311,6 +417,15 @@
 			buildConfigurations = (
 				4CC768A14032C4C1AD4A344F /* Debug */,
 				418D706EC17009BD24748DA4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9ED0312A12AB5CE2D0D7B41B /* Build configuration list for PBXNativeTarget "TomatoTimerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9D8D55FF7B6142EA9D9737FE /* Debug */,
+				5667DF133CF16701108BB30C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
