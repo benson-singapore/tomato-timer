@@ -62,11 +62,11 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
             showStats: { [weak self] in self?.showStats() },
             showSettings: { [weak self] in self?.showSettings() })
         self.panel = panel
-        panel.orderFrontRegardless()
+        panel.showOnDesktop()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        panel?.orderFrontRegardless()
+        panel?.showOnDesktop()
         return true
     }
 

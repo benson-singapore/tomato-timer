@@ -16,6 +16,7 @@ final class TomatoPanel: NSPanel {
     private let showSettings: () -> Void
     private let durationPopover = NSPopover()
     private var press: Press?
+    private var desktopObservation: NSKeyValueObservation?
 
     override var canBecomeKey: Bool { true }
 
@@ -36,7 +37,7 @@ final class TomatoPanel: NSPanel {
         hasShadow = false
         hidesOnDeactivate = false
         acceptsMouseMovedEvents = true
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        collectionBehavior = [.managed, .fullScreenNone]
         level = settings.alwaysOnTop ? .floating : .normal
         durationPopover.behavior = .transient
 
@@ -61,6 +62,20 @@ final class TomatoPanel: NSPanel {
             guard let self, let timer else { return }
             self.presentation.showCompletion(phase: phase, nextPhase: timer.nextPhase)
         }
+    }
+
+    func showOnDesktop() {
+        // The first order sets the panel's Space. Delay it if another app is full screen.
+        guard !NSApp.currentSystemPresentationOptions.contains(.fullScreen) else {
+            if desktopObservation == nil {
+                desktopObservation = NSApp.observe(\.currentSystemPresentationOptions, options: [.new]) { [weak self] _, _ in
+                    Task { @MainActor [weak self] in self?.showOnDesktop() }
+                }
+            }
+            return
+        }
+        desktopObservation = nil
+        orderFrontRegardless()
     }
 
     override func mouseEntered(with event: NSEvent) { updateHover(event) }
