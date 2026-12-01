@@ -1,0 +1,20 @@
+name: TomatoTimer
+options:
+  bundleIdPrefix: com.benson
+  deploymentTarget:
+    macOS: "14.0"
+targets:
+  TomatoTimer:
+    type: application
+    platform: macOS
+    sources: [TomatoTimer]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.benson.TomatoTimer
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
