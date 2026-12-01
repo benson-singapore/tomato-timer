@@ -11,18 +11,50 @@ protocol PhaseAlertPlaying: AnyObject {
 
 @MainActor
 protocol AlertAudioPlayer: AnyObject {
-    var duration: TimeInterval { get }
     var volume: Float { get set }
     var numberOfLoops: Int { get set }
+    var onFinish: (() -> Void)? { get set }
     func play() -> Bool
     func stop()
 }
 
-extension AVAudioPlayer: AlertAudioPlayer {}
+@MainActor
+private final class AlertFilePlayer: NSObject, AlertAudioPlayer, AVAudioPlayerDelegate {
+    private let audio: AVAudioPlayer
+    var onFinish: (() -> Void)?
+
+    init(url: URL) throws {
+        audio = try AVAudioPlayer(contentsOf: url)
+        super.init()
+        audio.delegate = self
+    }
+
+    var volume: Float {
+        get { audio.volume }
+        set { audio.volume = newValue }
+    }
+
+    var numberOfLoops: Int {
+        get { audio.numberOfLoops }
+        set { audio.numberOfLoops = newValue }
+    }
+
+    func play() -> Bool { audio.play() }
+    func stop() { audio.stop() }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor [weak self] in self?.onFinish?() }
+    }
+
+    nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: (any Error)?) {
+        Task { @MainActor [weak self] in self?.onFinish?() }
+    }
+}
 
 @MainActor
 @Observable
 final class AlertSoundService: PhaseAlertPlaying {
+    private static let defaultRingCount = 3
     let sounds: [AlertSound]
     var isRinging: Bool { playback == .ring }
     var previewingSoundID: AlertSound.ID? {
@@ -45,7 +77,7 @@ final class AlertSoundService: PhaseAlertPlaying {
     @ObservationIgnored private var timeout: Task<Void, Never>?
 
     convenience init(settings: Settings) {
-        self.init(settings: settings, sounds: AlertSound.catalog(), makePlayer: { try AVAudioPlayer(contentsOf: $0) },
+        self.init(settings: settings, sounds: AlertSound.catalog(), makePlayer: { try AlertFilePlayer(url: $0) },
                   sleep: { try await Task.sleep(for: $0) }, shouldSuppressRing: {
             let focus = INFocusStatusCenter.default
             return focus.authorizationStatus == .authorized && focus.focusStatus.isFocused == true
@@ -76,7 +108,7 @@ final class AlertSoundService: PhaseAlertPlaying {
         let wasPreviewing = previewingSoundID == sound.id
         stop()
         guard settings.soundEnabled, !wasPreviewing else { return }
-        start(sound, as: .preview(sound.id), loop: false)
+        start(sound, as: .preview(sound.id), additionalLoops: 0)
     }
 
     func ring(for phase: TimerPhase) {
@@ -87,29 +119,37 @@ final class AlertSoundService: PhaseAlertPlaying {
         guard let sound = sounds.first(where: { $0.id == selected }) ?? sounds.first(where: { $0.id == fallback }) else {
             return
         }
-        start(sound, as: .ring, loop: settings.continuousRinging)
+        let additionalLoops = settings.continuousRinging ? -1 : Self.defaultRingCount - 1
+        start(sound, as: .ring, additionalLoops: additionalLoops)
     }
 
     func stop() {
         timeout?.cancel()
         timeout = nil
-        player?.stop()
+        let previousPlayer = player
         player = nil
         playback = nil
+        previousPlayer?.onFinish = nil
+        previousPlayer?.stop()
     }
 
-    private func start(_ sound: AlertSound, as mode: Playback, loop: Bool) {
+    private func start(_ sound: AlertSound, as mode: Playback, additionalLoops: Int) {
         do {
             let player = try makePlayer(sound.url)
             player.volume = volume
-            player.numberOfLoops = loop ? -1 : 0
+            player.numberOfLoops = additionalLoops
+            player.onFinish = { [weak self, weak player] in
+                guard let self, let player, self.player === player else { return }
+                self.stop()
+            }
             guard player.play() else {
                 logger.error("Could not begin playback: \(sound.id, privacy: .public)")
                 return
             }
             self.player = player
             playback = mode
-            let limit: Duration = loop ? .seconds(settings.alertRingLimit.rawValue) : .seconds(player.duration)
+            guard additionalLoops < 0 else { return }
+            let limit = Duration.seconds(settings.alertRingLimit.rawValue)
             timeout = Task { [weak self, sleep] in
                 do { try await sleep(limit) }
                 catch { return }

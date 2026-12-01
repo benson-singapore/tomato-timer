@@ -50,7 +50,7 @@ final class AlertSoundServiceTests: XCTestCase {
     }
 
     @MainActor
-    func testSelectedSoundsPlayOnceAndPreviewToggles() {
+    func testSelectedSoundsAndPreviewToggle() {
         let fixture = AlertFixture()
         let service = fixture.service
         fixture.settings.focusAlertSoundID = fixture.breakSound.id
@@ -59,7 +59,7 @@ final class AlertSoundServiceTests: XCTestCase {
         service.ring(for: .focus)
         XCTAssertTrue(service.isRinging)
         XCTAssertEqual(fixture.playedURLs, [fixture.breakSound.url])
-        XCTAssertEqual(fixture.player.numberOfLoops, 0)
+        XCTAssertEqual(fixture.player.numberOfLoops, 2)
         service.ring(for: .shortBreak)
         XCTAssertEqual(fixture.playedURLs, [fixture.breakSound.url, fixture.focusSound.url])
         service.ring(for: .longBreak)
@@ -72,6 +72,59 @@ final class AlertSoundServiceTests: XCTestCase {
         service.play(sound: fixture.breakSound)
         XCTAssertNil(service.previewingSoundID)
         XCTAssertFalse(fixture.player.isPlaying)
+    }
+
+    @MainActor
+    func testDefaultRingCompletesExactlyThreePlays() {
+        let fixture = AlertFixture()
+        fixture.service.ring(for: .focus)
+        for pass in 1...3 {
+            XCTAssertTrue(fixture.service.isRinging)
+            fixture.player.finishPass()
+            XCTAssertEqual(fixture.player.completedPasses, pass)
+        }
+        XCTAssertFalse(fixture.service.isRinging)
+        XCTAssertFalse(fixture.player.isPlaying)
+        fixture.player.finishPass()
+        XCTAssertEqual(fixture.player.completedPasses, 3)
+    }
+
+    @MainActor
+    func testStopCancelsRemainingPlaysAfterFirstOrSecondPass() {
+        for passesBeforeStop in 1...2 {
+            let fixture = AlertFixture()
+            fixture.service.ring(for: .focus)
+            for _ in 0..<passesBeforeStop { fixture.player.finishPass() }
+            XCTAssertTrue(fixture.service.isRinging)
+
+            fixture.service.stop()
+            XCTAssertFalse(fixture.service.isRinging)
+            XCTAssertFalse(fixture.player.isPlaying)
+            fixture.player.finishPass()
+            XCTAssertEqual(fixture.player.completedPasses, passesBeforeStop)
+        }
+    }
+
+    @MainActor
+    func testStartingNextRoundCancelsRemainingPlays() {
+        let fixture = AlertFixture()
+        var now = Date()
+        let timer = TimerEngine(settings: fixture.settings, alerts: fixture.service, recordFocus: { _ in },
+                                now: { now }, automaticallyRefresh: false)
+        timer.start()
+        now.addTimeInterval(fixture.settings.duration(for: .focus))
+        timer.refresh()
+        XCTAssertEqual(timer.state, .finished)
+        fixture.player.finishPass()
+        XCTAssertTrue(fixture.service.isRinging)
+
+        timer.start()
+        XCTAssertEqual(timer.state, .running)
+        XCTAssertEqual(timer.phase, .shortBreak)
+        XCTAssertFalse(fixture.service.isRinging)
+        XCTAssertFalse(fixture.player.isPlaying)
+        fixture.player.finishPass()
+        XCTAssertEqual(fixture.player.completedPasses, 1)
     }
 
     @MainActor
@@ -94,13 +147,10 @@ final class AlertSoundServiceTests: XCTestCase {
     }
 
     @MainActor
-    func testDurationClearsPreviewStateAndVolumeChangesDuringPlayback() async {
-        let clock = PlaybackClock()
-        let fixture = AlertFixture(sleep: clock.sleep)
+    func testFinishingPreviewClearsStateAndVolumeChangesDuringPlayback() async {
+        let fixture = AlertFixture()
         fixture.service.play(sound: fixture.focusSound)
         XCTAssertEqual(fixture.player.volume, 0.75)
-        await fulfillment(of: [clock.scheduled], timeout: 2)
-        XCTAssertEqual(clock.limit, .seconds(1.25))
 
         let changed = expectation(description: "Volume changes on the already playing audio")
         fixture.player.onVolumeChange = { changed.fulfill() }
@@ -109,10 +159,8 @@ final class AlertSoundServiceTests: XCTestCase {
         XCTAssertEqual(fixture.player.volume, 0.25)
         XCTAssertTrue(fixture.player.isPlaying)
 
-        let stopped = expectation(description: "Preview clears when it finishes")
-        fixture.player.onStop = { stopped.fulfill() }
-        clock.expire()
-        await fulfillment(of: [stopped], timeout: 2)
+        fixture.player.finishPass()
+        XCTAssertEqual(fixture.player.completedPasses, 1)
         XCTAssertNil(fixture.service.previewingSoundID)
     }
 
@@ -181,16 +229,27 @@ private final class AlertFixture {
 
 @MainActor
 private final class PlayerSpy: AlertAudioPlayer {
-    let duration: TimeInterval = 1.25
     var volume: Float = 0 { didSet { onVolumeChange?() } }
     var numberOfLoops = 0
+    var onFinish: (() -> Void)?
     var onStop: (() -> Void)?
     var onVolumeChange: (() -> Void)?
     private(set) var isPlaying = false
+    private(set) var completedPasses = 0
 
     func play() -> Bool {
+        completedPasses = 0
         isPlaying = true
         return true
+    }
+
+    func finishPass() {
+        guard isPlaying else { return }
+        completedPasses += 1
+        if numberOfLoops >= 0 && completedPasses == numberOfLoops + 1 {
+            isPlaying = false
+            onFinish?()
+        }
     }
 
     func stop() {
