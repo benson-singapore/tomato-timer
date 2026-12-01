@@ -55,7 +55,7 @@ open TomatoTimer.xcodeproj
 <p align="center"><sub>专注中心 · 在一个窗口内切换统计、记录和设置</sub></p>
 
 <p align="center">
-  <img src="docs/screenshots/notch-timer.png" width="550" alt="实体刘海左侧显示剩余时间，右侧显示专注状态和暂停按钮">
+  <img src="docs/screenshots/notch-timer.png" width="550" alt="实体刘海左侧显示剩余时间，右侧显示已暂停状态和继续按钮">
 </p>
 <p align="center"><sub>刘海计时 · 左侧查看剩余时间，右侧查看阶段并操作</sub></p>
 
