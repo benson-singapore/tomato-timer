@@ -31,6 +31,7 @@ final class Settings {
         didSet { defaults.set(storedAlertVolumePercent, forKey: Key.alertVolumePercent) }
     }
     var autoAdvance: Bool { didSet { defaults.set(autoAdvance, forKey: Key.autoAdvance) } }
+    var autoCheckUpdates: Bool { didSet { defaults.set(autoCheckUpdates, forKey: Key.autoCheckUpdates) } }
     var showNotchActivity: Bool { didSet { defaults.set(showNotchActivity, forKey: Key.showNotchActivity) } }
     var notchHeightExtension: Int { didSet { defaults.set(notchHeightExtension, forKey: Key.notchHeightExtension) } }
     var alwaysOnTop: Bool { didSet { defaults.set(alwaysOnTop, forKey: Key.alwaysOnTop) } }
@@ -64,6 +65,7 @@ final class Settings {
         let storedVolume = defaults.object(forKey: Key.alertVolumePercent) as? Int ?? 75
         storedAlertVolumePercent = min(100, max(0, storedVolume))
         autoAdvance = defaults.bool(forKey: Key.autoAdvance)
+        autoCheckUpdates = defaults.object(forKey: Key.autoCheckUpdates) as? Bool ?? true
         showNotchActivity = defaults.object(forKey: Key.showNotchActivity) as? Bool ?? true
         let storedExtension = defaults.object(forKey: Key.notchHeightExtension) as? Int ?? 6
         notchHeightExtension = min(max(storedExtension, Self.notchHeightExtensionRange.lowerBound),
@@ -99,6 +101,7 @@ final class Settings {
         static let alertRingLimit = "alert.ringLimitSeconds"
         static let alertVolumePercent = "alert.volumePercent"
         static let autoAdvance = "timer.autoAdvance"
+        static let autoCheckUpdates = "updates.autoCheck"
         static let showNotchActivity = "window.showNotchActivity"
         static let notchHeightExtension = "window.notchHeightExtension"
         static let alwaysOnTop = "window.alwaysOnTop"

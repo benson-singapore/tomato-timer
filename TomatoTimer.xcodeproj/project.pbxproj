@@ -7,11 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		01159AE110804FC7B1171F76 /* AppVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21CA413A43322596EEBDA525 /* AppVersion.swift */; };
 		0AB1F66DA9AFF65B73083841 /* TimerEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DA882A32A3636F2975C1B54 /* TimerEditor.swift */; };
 		0AB28B10A2F8A576C537D5D8 /* AlertSoundServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C709892FA4F690E0D8E48E3 /* AlertSoundServiceTests.swift */; };
 		18DA8978C3FA7D12FF933A6A /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DE06529ECC075AF37151AED /* NotificationService.swift */; };
 		1D10F5E6520A4C57F9460A0C /* TimerEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B5643020798BC8CBCD39DD3 /* TimerEngineTests.swift */; };
 		2A1D7B6C75C3DCAB7A610A83 /* NotchActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79370E935DD88343A7E666E4 /* NotchActivity.swift */; };
+		2FBB3455F5F059A656908B81 /* UpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AAA22C392F1FAE0CCA9BDE1 /* UpdateChecker.swift */; };
 		3086063EF83F8000E96C804A /* TimerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15E1A94C9F906EB11BDC9C1F /* TimerEngine.swift */; };
 		396D788914F00F8DFA1BCBA9 /* TomatoFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD338E66D36622D1E7D55F8F /* TomatoFace.swift */; };
 		3DDCB5F0890E77C4BC71B40B /* AlertSoundService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6C2B3E7A4FC233B4D966E10 /* AlertSoundService.swift */; };
@@ -29,6 +31,7 @@
 		A295CACDD0F6D769386F3C6C /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49EAA1C136FF35549E48A57 /* Settings.swift */; };
 		ADD623C61630C321691D0401 /* TomatoPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B8F186CD613A64962417BEE /* TomatoPanel.swift */; };
 		AEF33D81995494729865F3FD /* AlertSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8AB69553902B8F37F363D9D /* AlertSound.swift */; };
+		D8FC3BCCE97C58218E9F99EC /* UpdateCheckerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DE33A25162C1E79F6905C8F /* UpdateCheckerTests.swift */; };
 		DC933923E1C22370D1D7EE88 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E9217B73883C2CA1854B182D /* Assets.xcassets */; };
 		EDA3BF983BB04063DD8A347D /* FocusHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DBB414DAFE08A5BBC8B5D01 /* FocusHistoryView.swift */; };
 /* End PBXBuildFile section */
@@ -44,8 +47,11 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0DE33A25162C1E79F6905C8F /* UpdateCheckerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckerTests.swift; sourceTree = "<group>"; };
 		15E1A94C9F906EB11BDC9C1F /* TimerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerEngine.swift; sourceTree = "<group>"; };
+		21CA413A43322596EEBDA525 /* AppVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVersion.swift; sourceTree = "<group>"; };
 		223509D7B5514EA9FD9EB3F5 /* Sounds */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Sounds; path = TomatoTimer/Resources/Sounds; sourceTree = SOURCE_ROOT; };
+		2AAA22C392F1FAE0CCA9BDE1 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
 		2B5643020798BC8CBCD39DD3 /* TimerEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerEngineTests.swift; sourceTree = "<group>"; };
 		2BC156427EBAD4902EF86AF6 /* TimerPhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerPhase.swift; sourceTree = "<group>"; };
 		2C709892FA4F690E0D8E48E3 /* AlertSoundServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertSoundServiceTests.swift; sourceTree = "<group>"; };
@@ -112,12 +118,14 @@
 			children = (
 				D8AB69553902B8F37F363D9D /* AlertSound.swift */,
 				E6C2B3E7A4FC233B4D966E10 /* AlertSoundService.swift */,
+				21CA413A43322596EEBDA525 /* AppVersion.swift */,
 				C9FD2A1495431305873F4E5D /* FocusSession.swift */,
 				5DE06529ECC075AF37151AED /* NotificationService.swift */,
 				D49EAA1C136FF35549E48A57 /* Settings.swift */,
 				FB064953C2B5B431DC6E6713 /* StatsService.swift */,
 				15E1A94C9F906EB11BDC9C1F /* TimerEngine.swift */,
 				2BC156427EBAD4902EF86AF6 /* TimerPhase.swift */,
+				2AAA22C392F1FAE0CCA9BDE1 /* UpdateChecker.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -128,6 +136,7 @@
 				2C709892FA4F690E0D8E48E3 /* AlertSoundServiceTests.swift */,
 				D5CF12D5A774DD335B7C3BDB /* StatsServiceTests.swift */,
 				2B5643020798BC8CBCD39DD3 /* TimerEngineTests.swift */,
+				0DE33A25162C1E79F6905C8F /* UpdateCheckerTests.swift */,
 			);
 			path = TomatoTimerTests;
 			sourceTree = "<group>";
@@ -246,6 +255,7 @@
 				0AB28B10A2F8A576C537D5D8 /* AlertSoundServiceTests.swift in Sources */,
 				86E1774C7B815098EE294265 /* StatsServiceTests.swift in Sources */,
 				1D10F5E6520A4C57F9460A0C /* TimerEngineTests.swift in Sources */,
+				D8FC3BCCE97C58218E9F99EC /* UpdateCheckerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -255,6 +265,7 @@
 			files = (
 				AEF33D81995494729865F3FD /* AlertSound.swift in Sources */,
 				3DDCB5F0890E77C4BC71B40B /* AlertSoundService.swift in Sources */,
+				01159AE110804FC7B1171F76 /* AppVersion.swift in Sources */,
 				EDA3BF983BB04063DD8A347D /* FocusHistoryView.swift in Sources */,
 				5C6B8921935E5CAE1B3919E2 /* FocusSession.swift in Sources */,
 				96E7769481CD462E27C9184F /* ManagementWindow.swift in Sources */,
@@ -271,6 +282,7 @@
 				396D788914F00F8DFA1BCBA9 /* TomatoFace.swift in Sources */,
 				ADD623C61630C321691D0401 /* TomatoPanel.swift in Sources */,
 				4AA43E92832B81F6B724332B /* TomatoTimerApp.swift in Sources */,
+				2FBB3455F5F059A656908B81 /* UpdateChecker.swift in Sources */,
 				9F5530AC68E9EDE9B9E1C6D6 /* WindowPalette.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -52,6 +52,7 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     let timer: TimerEngine
     let stats: StatsService
     let alertSounds: AlertSoundService
+    let updateChecker: UpdateChecker
     private var panel: TomatoPanel?
     private var notch: NotchActivityController?
     private let navigation = ManagementNavigation()
@@ -65,12 +66,14 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         self.settings = settings
         self.stats = stats
         self.alertSounds = alertSounds
+        self.updateChecker = UpdateChecker(settings: settings)
         self.timer = TimerEngine(settings: settings, notifications: notifications,
                                  alerts: alertSounds, recordFocus: stats.record)
         super.init()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        updateChecker.startAutomaticChecks()
         let panel = TomatoPanel(timer: timer, settings: settings, alertSounds: alertSounds,
             showStats: { [weak self] in self?.showStats() },
             showHistory: { [weak self] in self?.showHistory() },
@@ -155,6 +158,7 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     private func showManagement(_ section: ManagementSection) {
+        Task { [updateChecker] in await updateChecker.checkIfStale() }
         navigation.section = section
         let window: NSWindow
         if let managementWindow {
