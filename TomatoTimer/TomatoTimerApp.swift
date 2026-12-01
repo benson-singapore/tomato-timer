@@ -73,13 +73,40 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    func performPrimaryAction() {
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        func add(_ title: String, _ action: Selector, enabled: Bool = true) {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            item.isEnabled = enabled
+            menu.addItem(item)
+        }
+        add(timer.actionText, #selector(performPrimaryAction))
+        add("跳过本轮", #selector(skipRound), enabled: timer.state != .idle)
+        add("重置本轮", #selector(resetRound), enabled: timer.state != .idle)
+        menu.addItem(.separator())
+        add("专注统计…", #selector(showStats))
+        add("专注记录…", #selector(showHistory))
+        add("设置…", #selector(showSettings))
+        return menu
+    }
+
+    @objc func performPrimaryAction() {
         if let panel { panel.performPrimaryAction() } else { timer.performPrimaryAction() }
     }
 
-    func showStats() { showManagement(.stats) }
-    func showHistory() { showManagement(.history) }
-    func showSettings() { showManagement(.settings) }
+    @objc func skipRound() {
+        timer.skip()
+    }
+
+    @objc func resetRound() {
+        timer.reset()
+    }
+
+    @objc func showStats() { showManagement(.stats) }
+    @objc func showHistory() { showManagement(.history) }
+    @objc func showSettings() { showManagement(.settings) }
 
     private func showManagement(_ section: ManagementSection) {
         navigation.section = section
