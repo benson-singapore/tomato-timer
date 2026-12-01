@@ -11,6 +11,7 @@ final class TomatoPanel: NSPanel {
 
     private let settings: Settings
     private let timer: TimerEngine
+    private let alertSounds: AlertSoundService
     private let presentation = TomatoPresentation()
     private let showStats: () -> Void
     private let showHistory: () -> Void
@@ -22,11 +23,12 @@ final class TomatoPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 
     init(
-        timer: TimerEngine, settings: Settings,
+        timer: TimerEngine, settings: Settings, alertSounds: AlertSoundService,
         showStats: @escaping () -> Void, showHistory: @escaping () -> Void, showSettings: @escaping () -> Void
     ) {
         self.timer = timer
         self.settings = settings
+        self.alertSounds = alertSounds
         self.showStats = showStats
         self.showHistory = showHistory
         self.showSettings = showSettings
@@ -47,9 +49,9 @@ final class TomatoPanel: NSPanel {
         durationPopover.behavior = .transient
 
         let face = TomatoFace(
-            timer: timer, settings: settings, presentation: presentation,
+            timer: timer, settings: settings, presentation: presentation, alertSounds: alertSounds,
             edit: { [weak self] in self?.editDuration() },
-            act: { [weak self] in self?.performPrimaryAction() }
+            act: { [weak self] in self?.performFaceAction() }
         )
         let host = NSHostingView(rootView: face.onChange(of: settings.alwaysOnTop) { [weak self] _, pinned in
             self?.level = pinned ? .floating : .normal
@@ -119,6 +121,8 @@ final class TomatoPanel: NSPanel {
                 presentation.dragging = false
                 setFrameOrigin(safeOrigin(frame.origin))
                 settings.windowPosition = frame.origin
+            } else if alertSounds.isRinging, isOnTomato(released) {
+                alertSounds.stop()
             } else if TomatoFace.actionHitBox.contains(press.local),
                       TomatoFace.actionHitBox.contains(released),
                       presentation.hovering || timer.state == .finished || presentation.completion != nil {
@@ -199,11 +203,17 @@ final class TomatoPanel: NSPanel {
     }
 
     func performPrimaryAction() {
+        alertSounds.stop()
         if presentation.completion != nil {
             presentation.clearCompletion()
             if timer.state != .finished { return }
         }
         timer.performPrimaryAction()
+    }
+
+    private func performFaceAction() {
+        if alertSounds.isRinging { alertSounds.stop() }
+        else { performPrimaryAction() }
     }
 
     private func editDuration() {
@@ -246,6 +256,8 @@ final class TomatoPanel: NSPanel {
         opacity.submenu = levels
         menu.addItem(opacity)
         menu.addItem(.separator())
+        if alertSounds.isRinging { menu.addItem(item("停止响铃", #selector(stopRinging))) }
+        if timer.state == .finished { menu.addItem(item(timer.actionText, #selector(advance))) }
         menu.addItem(item("跳过本轮", #selector(skip), enabled: timer.state != .idle))
         menu.addItem(item("重置本轮", #selector(reset), enabled: timer.state != .idle))
         menu.addItem(.separator())
@@ -266,6 +278,8 @@ final class TomatoPanel: NSPanel {
     }
 
     @objc private func togglePinned() { settings.alwaysOnTop.toggle() }
+    @objc private func stopRinging() { alertSounds.stop() }
+    @objc private func advance() { performPrimaryAction() }
     @objc private func setOpacity(_ item: NSMenuItem) { settings.opacity = Double(item.tag) / 100 }
     @objc private func skip() { presentation.clearCompletion(); timer.skip() }
     @objc private func reset() { presentation.clearCompletion(); timer.reset() }

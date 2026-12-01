@@ -14,7 +14,7 @@ final class AlertSoundServiceTests: XCTestCase {
         XCTAssertEqual(settings.breakAlertSoundID, AlertSound.defaultBreakID)
         XCTAssertFalse(settings.continuousRinging)
         XCTAssertEqual(settings.alertRingLimit, .oneMinute)
-        XCTAssertEqual(settings.alertVolumePercent, 80)
+        XCTAssertEqual(settings.alertVolumePercent, 75)
 
         settings.focusAlertSoundID = "system:Ping.aiff"
         settings.breakAlertSoundID = "bundled:birdsong"
@@ -98,7 +98,7 @@ final class AlertSoundServiceTests: XCTestCase {
         let clock = PlaybackClock()
         let fixture = AlertFixture(sleep: clock.sleep)
         fixture.service.play(sound: fixture.focusSound)
-        XCTAssertEqual(fixture.player.volume, 0.8)
+        XCTAssertEqual(fixture.player.volume, 0.75)
         await fulfillment(of: [clock.scheduled], timeout: 2)
         XCTAssertEqual(clock.limit, .seconds(1.25))
 

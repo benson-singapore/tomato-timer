@@ -14,13 +14,15 @@ final class NotchActivityController {
     fileprivate var layout: NotchLayout?
     private let timer: TimerEngine
     private let settings: Settings
+    private let alertSounds: AlertSoundService
     private let primaryAction: () -> Void
     @ObservationIgnored private var window: NSPanel?
     @ObservationIgnored private var feedbackTask: Task<Void, Never>?
 
-    init(timer: TimerEngine, settings: Settings, primaryAction: @escaping () -> Void) {
+    init(timer: TimerEngine, settings: Settings, alertSounds: AlertSoundService, primaryAction: @escaping () -> Void) {
         self.timer = timer
         self.settings = settings
+        self.alertSounds = alertSounds
         self.primaryAction = primaryAction
         observeVisibility()
     }
@@ -71,6 +73,10 @@ final class NotchActivityController {
     }
 
     private func performAction() {
+        if alertSounds.isRinging {
+            alertSounds.stop()
+            return
+        }
         let dismissFeedback = completion != nil && timer.state != .finished
         clearCompletion()
         if !dismissFeedback { primaryAction() }
@@ -87,7 +93,7 @@ final class NotchActivityController {
         panel.becomesKeyOnlyIfNeeded = true
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        let host = NotchHostingView(rootView: NotchFace(timer: timer, activity: self) { [weak self] in
+        let host = NotchHostingView(rootView: NotchFace(timer: timer, alertSounds: alertSounds, activity: self) { [weak self] in
             self?.performAction()
         })
         host.sizingOptions = []
@@ -138,6 +144,7 @@ private final class NotchHostingView<Content: View>: NSHostingView<Content> {
 
 private struct NotchFace: View {
     let timer: TimerEngine
+    let alertSounds: AlertSoundService
     weak var activity: NotchActivityController?
     let action: () -> Void
 
@@ -171,9 +178,15 @@ private struct NotchFace: View {
 
     private var clockWing: some View {
         HStack(spacing: 6) {
-            ZStack {
-                Image(phase == .focus ? "fruit-focus" : "fruit-rest").resizable()
-                Image("calyx").resizable()
+            Group {
+                if alertSounds.isRinging {
+                    Image(systemName: "bell.fill").foregroundStyle(accent)
+                } else {
+                    ZStack {
+                        Image(phase == .focus ? "fruit-focus" : "fruit-rest").resizable()
+                        Image("calyx").resizable()
+                    }
+                }
             }
             .frame(width: 20, height: 18)
             .accessibilityHidden(true)
@@ -201,6 +214,25 @@ private struct NotchFace: View {
     }
 
     private var actionWing: some View {
+        Group {
+            if alertSounds.isRinging {
+                Button(action: action) {
+                    Label("停止响铃", systemImage: "stop.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .lineLimit(1)
+                        .padding(.horizontal, 8)
+                        .frame(height: 24)
+                        .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+            } else {
+                timerAction
+            }
+        }
+        .padding(.horizontal, 8)
+    }
+
+    private var timerAction: some View {
         HStack(spacing: 5) {
             Text(stage)
                 .font(.system(size: 11, weight: .semibold))
@@ -218,7 +250,6 @@ private struct NotchFace: View {
             .accessibilityLabel(actionLabel)
             .help(actionLabel)
         }
-        .padding(.horizontal, 8)
     }
 
     private var actionSymbol: String {

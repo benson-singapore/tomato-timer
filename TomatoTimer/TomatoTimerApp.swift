@@ -30,6 +30,9 @@ private struct TimerStatusMenu: View {
         let timer = app.timer
         Text("\(timer.statusText)　\(timer.clockText)")
         Divider()
+        if app.alertSounds.isRinging {
+            Button("停止响铃") { app.alertSounds.stop() }
+        }
         Button(timer.actionText) { app.performPrimaryAction() }
         Button("跳过本轮") { app.skipRound() }.disabled(timer.state == .idle)
         Button("重置本轮") { app.resetRound() }.disabled(timer.state == .idle)
@@ -44,7 +47,7 @@ private struct TimerStatusMenu: View {
 }
 
 @MainActor
-final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
+final class TomatoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let settings: Settings
     let timer: TimerEngine
     let stats: StatsService
@@ -58,21 +61,22 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
         let settings = Settings()
         let stats = StatsService()
         let alertSounds = AlertSoundService(settings: settings)
+        let notifications = NotificationService(onOpenCompletion: { [weak alertSounds] in alertSounds?.stop() })
         self.settings = settings
         self.stats = stats
         self.alertSounds = alertSounds
-        self.timer = TimerEngine(settings: settings, notifications: NotificationService(),
+        self.timer = TimerEngine(settings: settings, notifications: notifications,
                                  alerts: alertSounds, recordFocus: stats.record)
         super.init()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let panel = TomatoPanel(timer: timer, settings: settings,
+        let panel = TomatoPanel(timer: timer, settings: settings, alertSounds: alertSounds,
             showStats: { [weak self] in self?.showStats() },
             showHistory: { [weak self] in self?.showHistory() },
             showSettings: { [weak self] in self?.showSettings() })
         self.panel = panel
-        let notch = NotchActivityController(timer: timer, settings: settings) { [weak self] in
+        let notch = NotchActivityController(timer: timer, settings: settings, alertSounds: alertSounds) { [weak self] in
             self?.performPrimaryAction()
         }
         self.notch = notch
@@ -81,6 +85,10 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
             let next = self.timer.nextPhase
             self.panel?.showCompletion(of: phase, nextPhase: next)
             self.notch?.showCompletion(of: phase, nextPhase: next)
+            if self.alertSounds.isRinging && !self.settings.autoAdvance {
+                NSAccessibility.post(element: NSApplication.shared, notification: .announcementRequested,
+                                     userInfo: [.announcement: "正在响铃", .priority: NSAccessibilityPriorityLevel.high.rawValue])
+            }
         }
         panel.showOnDesktop()
     }
@@ -122,6 +130,7 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func performPrimaryAction() {
+        alertSounds.stop()
         notch?.clearCompletion()
         if let panel { panel.performPrimaryAction() } else { timer.performPrimaryAction() }
     }
@@ -141,6 +150,10 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
     @objc func showHistory() { showManagement(.history) }
     @objc func showSettings() { showManagement(.settings) }
 
+    func windowWillClose(_ notification: Notification) {
+        if alertSounds.previewingSoundID != nil { alertSounds.stop() }
+    }
+
     private func showManagement(_ section: ManagementSection) {
         navigation.section = section
         let window: NSWindow
@@ -154,9 +167,10 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
                 backing: .buffered, defer: false
             )
             window.title = "番茄时钟"
+            window.delegate = self
             window.isReleasedWhenClosed = false
             let host = NSHostingController(rootView: ManagementWindow(
-                navigation: navigation, settings: settings, timer: timer, stats: stats
+                navigation: navigation, settings: settings, timer: timer, stats: stats, alertSounds: alertSounds
             ))
             host.sizingOptions = []
             window.contentViewController = host

@@ -129,6 +129,7 @@ final class TimerEngine {
             completedRound = true
             guard state == .finished, settings.autoAdvance else { break }
 
+            alerts?.stop()
             phase = phaseAfterFinish
             // An expired break can be settled. A wholly missed auto-started focus
             // begins on wake so the unobserved focus cannot be counted.

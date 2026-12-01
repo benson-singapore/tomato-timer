@@ -4,8 +4,10 @@ import UserNotifications
 
 struct SettingsWindow: View {
     @Bindable var settings: Settings
+    let alertSounds: AlertSoundService
     @Environment(\.colorScheme) private var scheme
     @State private var notificationStatus: UNAuthorizationStatus?
+    @State private var previewedPhase: TimerPhase?
 
     private var palette: WindowPalette { WindowPalette(scheme) }
 
@@ -24,6 +26,25 @@ struct SettingsWindow: View {
                 }
                 section("提醒") {
                     row("到点播放提示音") { switchControl("到点播放提示音", $settings.soundEnabled) }
+                    Group {
+                        soundRow("专注结束", phase: .focus, selection: $settings.focusAlertSoundID,
+                                 fallback: AlertSound.defaultFocusID)
+                        soundRow("休息结束", phase: .shortBreak, selection: $settings.breakAlertSoundID,
+                                 fallback: AlertSound.defaultBreakID)
+                        row("提示音量") { alertVolumeControl }
+                        row("持续响铃") { switchControl("持续响铃", $settings.continuousRinging) }
+                        row("最长响铃") {
+                            Picker("最长响铃", selection: $settings.alertRingLimit) {
+                                ForEach(AlertRingLimit.allCases) { limit in
+                                    Text(limit.displayName).tag(limit)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 112)
+                            .disabled(!settings.continuousRinging)
+                        }
+                    }
+                    .disabled(!settings.soundEnabled)
                     row("系统通知") { notificationControl }
                 }
                 section("桌面番茄") {
@@ -41,6 +62,9 @@ struct SettingsWindow: View {
         .foregroundStyle(palette.ink)
         .tint(palette.toggle)
         .task { await readAuthorization() }
+        .onDisappear {
+            if alertSounds.previewingSoundID != nil { alertSounds.stop() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await readAuthorization() }
         }
@@ -77,6 +101,70 @@ struct SettingsWindow: View {
 
     private func switchControl(_ label: String, _ isOn: Binding<Bool>) -> some View {
         Toggle(label, isOn: isOn).toggleStyle(TomatoSwitchStyle(onColor: palette.toggle))
+    }
+
+    private func soundRow(
+        _ title: String, phase: TimerPhase, selection: Binding<AlertSound.ID>, fallback: AlertSound.ID
+    ) -> some View {
+        let sound = alertSounds.sounds.first { $0.id == selection.wrappedValue }
+            ?? alertSounds.sounds.first { $0.id == fallback }
+        let isPreviewing = sound.map { previewedPhase == phase && alertSounds.previewingSoundID == $0.id } ?? false
+        let displayedSelection = Binding(
+            get: { sound?.id ?? selection.wrappedValue },
+            set: { id in
+                if isPreviewing { alertSounds.stop() }
+                selection.wrappedValue = id
+            }
+        )
+        return row(title) {
+            Picker("\(title)提示音", selection: displayedSelection) {
+                ForEach([AlertSound.Source.bundled, .system], id: \.self) { source in
+                    Section(source == .bundled ? "应用自带" : "系统提示音") {
+                        ForEach(alertSounds.sounds.filter { $0.source == source }) { option in
+                            Text(option.displayName).tag(option.id)
+                        }
+                    }
+                }
+            }
+            .labelsHidden()
+            .frame(width: 142)
+            .disabled(alertSounds.sounds.isEmpty)
+
+            Button {
+                guard let sound else { return }
+                if isPreviewing {
+                    alertSounds.stop()
+                } else {
+                    if alertSounds.previewingSoundID != nil { alertSounds.stop() }
+                    previewedPhase = phase
+                    alertSounds.play(sound: sound)
+                }
+            } label: {
+                Label(isPreviewing ? "停止" : "试听", systemImage: isPreviewing ? "stop.fill" : "play")
+                    .frame(minWidth: 54)
+            }
+            .accessibilityLabel("\(isPreviewing ? "停止试听" : "试听")\(title)提示音")
+            .disabled(sound == nil || alertSounds.isRinging)
+        }
+    }
+
+    private var alertVolumeControl: some View {
+        HStack(spacing: 10) {
+            Slider(value: Binding(get: { Double(settings.alertVolumePercent) },
+                                  set: { settings.alertVolumePercent = Int($0.rounded()) }),
+                   in: 0...100, step: 1) {
+                Text("提示音量")
+            }
+            .labelsHidden()
+            .frame(width: 132)
+            .accessibilityValue("\(settings.alertVolumePercent)%")
+            Text("\(settings.alertVolumePercent)%")
+                .monospacedDigit()
+                .foregroundStyle(palette.muted)
+                .frame(width: 36, alignment: .trailing)
+                .accessibilityHidden(true)
+        }
+        .font(.system(size: 12))
     }
 
     private var notificationControl: some View {
@@ -129,6 +217,7 @@ struct SettingsWindow: View {
 
 private struct TomatoSwitchStyle: ToggleStyle {
     let onColor: Color
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         Button {
@@ -144,6 +233,7 @@ private struct TomatoSwitchStyle: ToggleStyle {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .opacity(isEnabled ? 1 : 0.5)
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)
         }

@@ -29,6 +29,7 @@ struct ManagementWindow: View {
     let settings: Settings
     let timer: TimerEngine
     let stats: StatsService
+    let alertSounds: AlertSoundService
 
     @Environment(\.colorScheme) private var scheme
     private var palette: WindowPalette { WindowPalette(scheme) }
@@ -102,7 +103,7 @@ struct ManagementWindow: View {
         case .history:
             FocusHistoryView(stats: stats, timer: timer)
         case .settings:
-            SettingsWindow(settings: settings)
+            SettingsWindow(settings: settings, alertSounds: alertSounds)
         }
     }
 }

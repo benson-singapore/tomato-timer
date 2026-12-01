@@ -46,7 +46,7 @@ final class Settings {
         breakAlertSoundID = defaults.string(forKey: Key.breakAlertSoundID) ?? AlertSound.defaultBreakID
         continuousRinging = defaults.bool(forKey: Key.continuousRinging)
         alertRingLimit = AlertRingLimit(rawValue: defaults.integer(forKey: Key.alertRingLimit)) ?? .oneMinute
-        let storedVolume = defaults.object(forKey: Key.alertVolumePercent) as? Int ?? 80
+        let storedVolume = defaults.object(forKey: Key.alertVolumePercent) as? Int ?? 75
         storedAlertVolumePercent = min(100, max(0, storedVolume))
         autoAdvance = defaults.bool(forKey: Key.autoAdvance)
         showNotchActivity = defaults.object(forKey: Key.showNotchActivity) as? Bool ?? true

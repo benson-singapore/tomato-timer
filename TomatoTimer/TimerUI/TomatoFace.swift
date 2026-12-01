@@ -11,6 +11,7 @@ struct TomatoFace: View {
     let timer: TimerEngine
     let settings: Settings
     let presentation: TomatoPresentation
+    let alertSounds: AlertSoundService
     let edit: () -> Void
     let act: () -> Void
 
@@ -163,11 +164,13 @@ struct TomatoFace: View {
                 .accessibilityLabel(timer.statusText)
                 .accessibilityHidden(showsAction)
             Button(action: act) {
-                Text(actionLabel)
+                HStack(spacing: 4) {
+                    if alertSounds.isRinging { Image(systemName: "stop.fill").font(.system(size: 8)) }
+                    Text(actionLabel)
+                }
                     .padding(.horizontal, 9)
-                    .padding(.vertical, 2)
-                    .background(Self.pillColor, in: RoundedRectangle(cornerRadius: 10))
-                    .frame(minWidth: 56, minHeight: 24)
+                    .frame(minWidth: alertSounds.isRinging ? 72 : 56, minHeight: 24)
+                    .background(Self.pillColor, in: Capsule())
                     .overlay {
                         if focus == .face || focus == .action {
                             RoundedRectangle(cornerRadius: 10)
@@ -187,7 +190,7 @@ struct TomatoFace: View {
     }
 
     private var showsAction: Bool {
-        (showHover && !presentation.dragging) || focus == .face || focus == .action ||
+        alertSounds.isRinging || (showHover && !presentation.dragging) || focus == .face || focus == .action ||
             timer.state == .finished || presentation.completion != nil
     }
 
@@ -196,6 +199,7 @@ struct TomatoFace: View {
     }
 
     private var actionLabel: String {
+        if alertSounds.isRinging { return "停止响铃" }
         if let completion = presentation.completion {
             return completion.nextPhase == .focus ? "开始专注" : "开始休息"
         }

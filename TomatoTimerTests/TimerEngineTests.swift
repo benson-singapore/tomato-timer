@@ -199,7 +199,6 @@ final class TimerEngineTests: XCTestCase {
         for (name, action) in actions {
             let alerts = AlertSpy()
             let fixture = Fixture(alerts: alerts)
-            fixture.settings.autoAdvance = name == "暂停"
             let timer = fixture.timer
             timer.start()
             fixture.advance(1_500)
@@ -208,6 +207,20 @@ final class TimerEngineTests: XCTestCase {
             action(timer)
             XCTAssertNil(alerts.ringingPhase, name)
         }
+    }
+
+    @MainActor
+    func testAutoAdvanceStopsPreviousRoundAlert() {
+        let alerts = AlertSpy()
+        let fixture = Fixture(alerts: alerts)
+        fixture.settings.autoAdvance = true
+        fixture.timer.start()
+        fixture.advance(1_500)
+        fixture.timer.refresh()
+        XCTAssertEqual(alerts.completions, [.focus])
+        XCTAssertNil(alerts.ringingPhase)
+        XCTAssertEqual(fixture.timer.phase, .shortBreak)
+        XCTAssertEqual(fixture.timer.state, .running)
     }
 
     @MainActor

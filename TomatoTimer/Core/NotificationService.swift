@@ -10,11 +10,13 @@ protocol PhaseNotifying {
 @MainActor
 final class NotificationService: NSObject, PhaseNotifying, UNUserNotificationCenterDelegate {
     private let center: UNUserNotificationCenter
+    private let onOpenCompletion: @MainActor () -> Void
     private let logger = Logger(subsystem: "com.benson.TomatoTimer", category: "Notifications")
     private var authorization: Task<Void, Never>?
 
-    init(center: UNUserNotificationCenter = .current()) {
+    init(center: UNUserNotificationCenter = .current(), onOpenCompletion: @escaping @MainActor () -> Void = {}) {
         self.center = center
+        self.onOpenCompletion = onOpenCompletion
         super.init()
         center.delegate = self
     }
@@ -49,6 +51,15 @@ final class NotificationService: NSObject, PhaseNotifying, UNUserNotificationCen
             } catch {
                 logger.error("Notification delivery failed: \(error.localizedDescription)")
             }
+        }
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse
+    ) async {
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+            await onOpenCompletion()
         }
     }
 
