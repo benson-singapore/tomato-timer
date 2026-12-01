@@ -2,7 +2,13 @@
   <img src="TomatoTimer/Assets.xcassets/AppIcon.appiconset/AppIcon-256.png" width="96" height="96" alt="番茄时钟应用图标">
   <h1>TomatoTimer · 番茄时钟</h1>
   <p><strong>一颗放在 Mac 桌面上的番茄，陪你专注，也提醒你休息。</strong></p>
-  <p>macOS 14+ · SwiftUI 与 AppKit · 专注记录保存在本机</p>
+  <p>专注记录保存在本机，无需账号。</p>
+  <p>
+    <img src="https://img.shields.io/badge/Platform-macOS%2014%2B-358556?style=flat&amp;logo=apple&amp;logoColor=white" alt="平台 macOS 14+">
+    <img src="https://img.shields.io/badge/Language-Swift-B8442F?style=flat&amp;logo=swift&amp;logoColor=white" alt="语言 Swift">
+    <img src="https://img.shields.io/badge/UI-SwiftUI%20%2B%20AppKit-286BC0?style=flat" alt="界面 SwiftUI 与 AppKit">
+    <a href="https://github.com/benson-singapore/tomato-timer/releases/latest"><img src="https://img.shields.io/github/v/release/benson-singapore/tomato-timer?style=flat&amp;label=Release&amp;color=7446B5&amp;logo=github&amp;logoColor=white" alt="下载最新版本"></a>
+  </p>
   <p><a href="#快速开始">快速开始</a> · <a href="#功能一览">功能一览</a> · <a href="#界面截图">界面截图</a> · <a href="#本地开发">本地开发</a></p>
   <img src="docs/screenshots/desktop-timer.png" width="880" alt="桌面番茄的两种状态：红色专注 18:42，绿色短休息 03:18">
   <p><sub>左侧为专注，右侧为短休息。表盘刻度显示本轮剩余进度。</sub></p>
@@ -46,6 +52,12 @@ open TomatoTimer.xcodeproj
 - **专注记录**按完成时间倒序显示，支持今天、最近 7 天、最近 30 天和全部时间，可按任务标签搜索并分页浏览。
 - 统计以每轮**完成时间**归入对应日期。完整结束的专注轮次才会保存，休息、主动跳过或重置的轮次不计入。
 - 设置由 `UserDefaults` 保存在本机，专注记录由 `SwiftData` 保存在本机。应用无需账号，可离线使用。
+
+### 提示音
+
+在「设置 → 提醒」可分别选择专注结束和休息结束的声音并试听。音量可即时调节，持续响铃默认关闭。开启后可选择最长响铃时间，响铃时可从桌面番茄、菜单栏或刘海停止提醒。
+
+应用自带闹铃、厨房计时器、柔和提示和鸟鸣。这四个声音均由项目脚本原创合成，按 CC0 1.0 提供。[查看音频来源与许可](TomatoTimer/Resources/Sounds/LICENSE.md)
 
 ## 界面截图
 
