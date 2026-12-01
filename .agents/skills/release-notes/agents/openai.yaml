@@ -1,0 +1,4 @@
+interface:
+  display_name: "release-notes"
+  short_description: "根据 Git 历史检查或生成版本更新日志"
+  default_prompt: "使用 $release-notes 检查最新 tag 是否有更新日志"

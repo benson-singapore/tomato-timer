@@ -1,0 +1,66 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build-dmg:
+    runs-on: macos-15
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          sw_vers
+
+      - name: Check tag matches project version
+        run: |
+          VERSION="${TAG#v}"
+          PROJECT_VERSION="$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' project.yml | head -n 1)"
+          echo "tag=$VERSION project=$PROJECT_VERSION"
+          if [ "$VERSION" != "$PROJECT_VERSION" ]; then
+            echo "::error::Tag $TAG does not match MARKETING_VERSION $PROJECT_VERSION in project.yml"
+            exit 1
+          fi
+
+      - name: Build ad-hoc signed DMG
+        run: bash scripts/build-dmg.sh "${TAG#v}"
+
+      - name: Verify ad-hoc signature
+        run: |
+          APP="build/release/Build/Products/Release/TomatoTimer.app"
+          INFO="$(codesign -dv "$APP" 2>&1)"
+          echo "$INFO"
+          echo "$INFO" | grep -q "Signature=adhoc"
+          if echo "$INFO" | grep -q "Sealed Resources=none"; then
+            echo "::error::Resources are not sealed"
+            exit 1
+          fi
+
+      - name: Publish GitHub Release
+        run: |
+          DMG="$(ls dist/*.dmg | head -n 1)"
+          NOTES="docs/update/${TAG}.md"
+          if [ ! -f "$NOTES" ]; then
+            NOTES="$(mktemp)"
+            echo "TomatoTimer ${TAG} 发布。" > "$NOTES"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "TomatoTimer $TAG" --notes-file "$NOTES"
+            gh release upload "$TAG" "$DMG" --clobber
+          else
+            gh release create "$TAG" "$DMG" --title "TomatoTimer $TAG" --notes-file "$NOTES"
+          fi

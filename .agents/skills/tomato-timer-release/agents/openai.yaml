@@ -1,0 +1,4 @@
+interface:
+  display_name: "tomato-timer-release"
+  short_description: "确认版本、写更新日志、打 tag，由 GitHub Actions 打包 DMG 发布"
+  default_prompt: "使用 $tomato-timer-release 打包发布一个新版本"
