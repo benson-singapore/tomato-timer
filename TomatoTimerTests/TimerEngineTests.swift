@@ -167,7 +167,7 @@ final class TimerEngineTests: XCTestCase {
     }
 
     @MainActor
-    func testAutoAdvanceReportsCompletedPhaseBeforeStartingNextAndHonorsSoundSetting() {
+    func testAutoAdvanceReportsCompletedPhaseAndNotifiesWithSoundDisabled() {
         let notifications = NotificationSpy()
         let fixture = Fixture(notifications: notifications)
         let timer = fixture.timer
@@ -185,8 +185,40 @@ final class TimerEngineTests: XCTestCase {
         XCTAssertEqual(timer.phase, .shortBreak)
         XCTAssertEqual(timer.state, .running)
         XCTAssertEqual(timer.remaining, 1)
-        XCTAssertEqual(notifications.completions.map(\.phase), [.focus])
-        XCTAssertEqual(notifications.completions.map(\.sound), [false])
+        XCTAssertEqual(notifications.completions, [.focus])
+    }
+
+    @MainActor
+    func testTimerActionsStopRinging() {
+        let actions: [(String, (TimerEngine) -> Void)] = [
+            ("开始下一轮", { $0.start() }),
+            ("跳过", { $0.skip() }),
+            ("重置", { $0.reset() }),
+            ("暂停", { $0.pause() })
+        ]
+        for (name, action) in actions {
+            let alerts = AlertSpy()
+            let fixture = Fixture(alerts: alerts)
+            fixture.settings.autoAdvance = name == "暂停"
+            let timer = fixture.timer
+            timer.start()
+            fixture.advance(1_500)
+            timer.refresh()
+            XCTAssertEqual(alerts.ringingPhase, .focus, name)
+            action(timer)
+            XCTAssertNil(alerts.ringingPhase, name)
+        }
+    }
+
+    @MainActor
+    func testTimerActionStopsAlertWhenItsRefreshDiscoversDeadline() {
+        let alerts = AlertSpy()
+        let fixture = Fixture(alerts: alerts)
+        fixture.timer.start()
+        fixture.advance(1_500)
+        fixture.timer.pause()
+        XCTAssertEqual(alerts.completions, [.focus])
+        XCTAssertNil(alerts.ringingPhase)
     }
 
     @MainActor
@@ -227,12 +259,14 @@ private final class Fixture {
     var date = Date(timeIntervalSince1970: 1_800_000_000)
     var sessions: [FocusSession] = []
     private let notifications: NotificationSpy?
+    private let alerts: AlertSpy?
 
-    init(notifications: NotificationSpy? = nil) {
+    init(notifications: NotificationSpy? = nil, alerts: AlertSpy? = nil) {
         let defaults = UserDefaults(suiteName: suite)!
         self.defaults = defaults
         settings = Settings(defaults: defaults)
         self.notifications = notifications
+        self.alerts = alerts
     }
 
     deinit {
@@ -245,6 +279,7 @@ private final class Fixture {
         TimerEngine(
             settings: settings,
             notifications: notifications,
+            alerts: alerts,
             recordFocus: { [weak self] in self?.sessions.append($0) },
             now: { [unowned self] in date },
             automaticallyRefresh: automaticallyRefresh
@@ -263,11 +298,24 @@ private final class Fixture {
 @MainActor
 private final class NotificationSpy: PhaseNotifying {
     private(set) var authorizationRequests = 0
-    private(set) var completions: [(phase: TimerPhase, sound: Bool)] = []
+    private(set) var completions: [TimerPhase] = []
 
     func requestAuthorization() { authorizationRequests += 1 }
 
-    func notifyCompletion(of phase: TimerPhase, soundEnabled: Bool) {
-        completions.append((phase, soundEnabled))
+    func notifyCompletion(of phase: TimerPhase) {
+        completions.append(phase)
     }
+}
+
+@MainActor
+private final class AlertSpy: PhaseAlertPlaying {
+    private(set) var ringingPhase: TimerPhase?
+    private(set) var completions: [TimerPhase] = []
+
+    func ring(for phase: TimerPhase) {
+        ringingPhase = phase
+        completions.append(phase)
+    }
+
+    func stop() { ringingPhase = nil }
 }

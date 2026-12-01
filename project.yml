@@ -7,7 +7,12 @@ targets:
   TomatoTimer:
     type: application
     platform: macOS
-    sources: [TomatoTimer]
+    sources:
+      - path: TomatoTimer
+        excludes: [Resources]
+      - path: TomatoTimer/Resources/Sounds
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.benson.TomatoTimer

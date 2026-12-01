@@ -4,7 +4,7 @@ import UserNotifications
 @MainActor
 protocol PhaseNotifying {
     func requestAuthorization()
-    func notifyCompletion(of phase: TimerPhase, soundEnabled: Bool)
+    func notifyCompletion(of phase: TimerPhase)
 }
 
 @MainActor
@@ -25,19 +25,18 @@ final class NotificationService: NSObject, PhaseNotifying, UNUserNotificationCen
             let settings = await center.notificationSettings()
             guard settings.authorizationStatus == .notDetermined else { return }
             do {
-                _ = try await center.requestAuthorization(options: [.alert, .sound])
+                _ = try await center.requestAuthorization(options: [.alert])
             } catch {
                 logger.error("Notification authorization failed: \(error.localizedDescription)")
             }
         }
     }
 
-    func notifyCompletion(of phase: TimerPhase, soundEnabled: Bool) {
+    func notifyCompletion(of phase: TimerPhase) {
         requestAuthorization()
         let content = UNMutableNotificationContent()
         content.title = phase == .focus ? "专注完成" : "休息结束"
         content.body = phase == .focus ? "可以休息一下了。" : "可以开始下一轮专注了。"
-        content.sound = soundEnabled ? .default : nil
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         Task { [center, logger, authorization] in
             await authorization?.value
@@ -57,6 +56,6 @@ final class NotificationService: NSObject, PhaseNotifying, UNUserNotificationCen
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        notification.request.content.sound == nil ? [.banner, .list] : [.banner, .list, .sound]
+        [.banner, .list]
     }
 }

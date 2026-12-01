@@ -48,6 +48,7 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
     let settings: Settings
     let timer: TimerEngine
     let stats: StatsService
+    let alertSounds: AlertSoundService
     private var panel: TomatoPanel?
     private var notch: NotchActivityController?
     private let navigation = ManagementNavigation()
@@ -56,9 +57,12 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
     override init() {
         let settings = Settings()
         let stats = StatsService()
+        let alertSounds = AlertSoundService(settings: settings)
         self.settings = settings
         self.stats = stats
-        self.timer = TimerEngine(settings: settings, notifications: NotificationService(), recordFocus: stats.record)
+        self.alertSounds = alertSounds
+        self.timer = TimerEngine(settings: settings, notifications: NotificationService(),
+                                 alerts: alertSounds, recordFocus: stats.record)
         super.init()
     }
 

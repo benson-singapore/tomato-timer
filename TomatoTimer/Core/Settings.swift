@@ -13,6 +13,17 @@ final class Settings {
     var longBreakMinutes: Int { didSet { defaults.set(longBreakMinutes, forKey: Key.longBreakMinutes) } }
     var longBreakInterval: Int { didSet { defaults.set(longBreakInterval, forKey: Key.longBreakInterval) } }
     var soundEnabled: Bool { didSet { defaults.set(soundEnabled, forKey: Key.soundEnabled) } }
+    var focusAlertSoundID: AlertSound.ID { didSet { defaults.set(focusAlertSoundID, forKey: Key.focusAlertSoundID) } }
+    var breakAlertSoundID: AlertSound.ID { didSet { defaults.set(breakAlertSoundID, forKey: Key.breakAlertSoundID) } }
+    var continuousRinging: Bool { didSet { defaults.set(continuousRinging, forKey: Key.continuousRinging) } }
+    var alertRingLimit: AlertRingLimit { didSet { defaults.set(alertRingLimit.rawValue, forKey: Key.alertRingLimit) } }
+    var alertVolumePercent: Int {
+        get { storedAlertVolumePercent }
+        set { storedAlertVolumePercent = min(100, max(0, newValue)) }
+    }
+    private var storedAlertVolumePercent: Int {
+        didSet { defaults.set(storedAlertVolumePercent, forKey: Key.alertVolumePercent) }
+    }
     var autoAdvance: Bool { didSet { defaults.set(autoAdvance, forKey: Key.autoAdvance) } }
     var showNotchActivity: Bool { didSet { defaults.set(showNotchActivity, forKey: Key.showNotchActivity) } }
     var notchHeightExtension: Int { didSet { defaults.set(notchHeightExtension, forKey: Key.notchHeightExtension) } }
@@ -31,6 +42,12 @@ final class Settings {
         longBreakMinutes = defaults.object(forKey: Key.longBreakMinutes) as? Int ?? 15
         longBreakInterval = defaults.object(forKey: Key.longBreakInterval) as? Int ?? 4
         soundEnabled = defaults.object(forKey: Key.soundEnabled) as? Bool ?? true
+        focusAlertSoundID = defaults.string(forKey: Key.focusAlertSoundID) ?? AlertSound.defaultFocusID
+        breakAlertSoundID = defaults.string(forKey: Key.breakAlertSoundID) ?? AlertSound.defaultBreakID
+        continuousRinging = defaults.bool(forKey: Key.continuousRinging)
+        alertRingLimit = AlertRingLimit(rawValue: defaults.integer(forKey: Key.alertRingLimit)) ?? .oneMinute
+        let storedVolume = defaults.object(forKey: Key.alertVolumePercent) as? Int ?? 80
+        storedAlertVolumePercent = min(100, max(0, storedVolume))
         autoAdvance = defaults.bool(forKey: Key.autoAdvance)
         showNotchActivity = defaults.object(forKey: Key.showNotchActivity) as? Bool ?? true
         let storedExtension = defaults.object(forKey: Key.notchHeightExtension) as? Int ?? 6
@@ -60,6 +77,11 @@ final class Settings {
         static let longBreakMinutes = "timer.longBreakMinutes"
         static let longBreakInterval = "timer.longBreakInterval"
         static let soundEnabled = "timer.soundEnabled"
+        static let focusAlertSoundID = "alert.focusSoundID"
+        static let breakAlertSoundID = "alert.breakSoundID"
+        static let continuousRinging = "alert.continuousRinging"
+        static let alertRingLimit = "alert.ringLimitSeconds"
+        static let alertVolumePercent = "alert.volumePercent"
         static let autoAdvance = "timer.autoAdvance"
         static let showNotchActivity = "window.showNotchActivity"
         static let notchHeightExtension = "window.notchHeightExtension"

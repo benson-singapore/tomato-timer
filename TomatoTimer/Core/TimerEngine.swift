@@ -30,6 +30,7 @@ final class TimerEngine {
 
     private let settings: Settings
     private let notifications: (any PhaseNotifying)?
+    private let alerts: (any PhaseAlertPlaying)?
     private let recordFocus: (FocusSession) throws -> Void
     private let now: () -> Date
     private let automaticallyRefresh: Bool
@@ -45,12 +46,14 @@ final class TimerEngine {
     init(
         settings: Settings,
         notifications: (any PhaseNotifying)? = nil,
+        alerts: (any PhaseAlertPlaying)? = nil,
         recordFocus: @escaping (FocusSession) throws -> Void,
         now: @escaping () -> Date = Date.init,
         automaticallyRefresh: Bool = true
     ) {
         self.settings = settings
         self.notifications = notifications
+        self.alerts = alerts
         self.recordFocus = recordFocus
         self.now = now
         self.automaticallyRefresh = automaticallyRefresh
@@ -63,6 +66,7 @@ final class TimerEngine {
     /// Starts an idle phase, or starts the next phase after completion.
     func start() {
         guard state == .idle || state == .finished else { return }
+        alerts?.stop()
         if state == .finished { phase = phaseAfterFinish }
         startRound(at: now())
     }
@@ -77,7 +81,9 @@ final class TimerEngine {
     }
 
     func pause() {
-        guard state == .running, refreshRunningPhase() else { return }
+        let canPause = state == .running && refreshRunningPhase()
+        alerts?.stop()
+        guard canPause else { return }
         stopRunning()
         state = .paused
     }
@@ -89,13 +95,17 @@ final class TimerEngine {
 
     /// Moves to the next phase in idle state. A skipped focus does not count.
     func skip() {
-        guard refreshRunningPhase() else { return }
+        let canSkip = refreshRunningPhase()
+        alerts?.stop()
+        guard canSkip else { return }
         moveToIdle(nextPhase)
     }
 
     /// Resets the current phase to idle while keeping the completed focus count.
     func reset() {
-        guard refreshRunningPhase() else { return }
+        let canReset = refreshRunningPhase()
+        alerts?.stop()
+        guard canReset else { return }
         moveToIdle(phase)
     }
 
@@ -174,7 +184,8 @@ final class TimerEngine {
             phaseAfterFinish = .focus
         }
         state = .finished
-        notifications?.notifyCompletion(of: finishedPhase, soundEnabled: settings.soundEnabled)
+        notifications?.notifyCompletion(of: finishedPhase)
+        alerts?.ring(for: finishedPhase)
         onPhaseFinished?(finishedPhase)
     }
 }
