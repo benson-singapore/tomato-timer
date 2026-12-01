@@ -67,14 +67,11 @@ final class TimerEngine {
         startRound(at: now())
     }
 
-    private func startRound(at startedAt: Date, following previousDeadline: Date? = nil) {
+    private func startRound(at startedAt: Date) {
         roundTag = phase == .focus ? tag : nil
         roundDuration = settings.duration(for: phase)
-        let elapsed = max(0, previousDeadline.map { startedAt.timeIntervalSince($0) } ?? 0)
-        // A long suspension cannot complete a phase that the user never saw start.
-        let carriedTime = elapsed < roundDuration ? elapsed : 0
-        roundStart = startedAt.addingTimeInterval(-carriedTime)
-        sampledRemaining = roundDuration - carriedTime
+        roundStart = startedAt
+        sampledRemaining = roundDuration
         beginRunning(at: startedAt)
         notifications?.requestAuthorization()
     }
@@ -109,12 +106,27 @@ final class TimerEngine {
 
     /// Returns false if this call completed the round, even if auto-advance started another.
     private func refreshRunningPhase() -> Bool {
-        guard state == .running, let deadline else { return true }
-        let remaining = min(roundDuration, max(0, deadline.timeIntervalSince(now())))
-        if sampledRemaining != remaining { sampledRemaining = remaining }
-        guard remaining == 0 else { return true }
-        finish(at: deadline)
-        return false
+        guard state == .running else { return true }
+        let sampledAt = now()
+        var completedRound = false
+
+        while state == .running, let deadline {
+            let remaining = min(roundDuration, max(0, deadline.timeIntervalSince(sampledAt)))
+            if sampledRemaining != remaining { sampledRemaining = remaining }
+            guard remaining == 0 else { break }
+
+            finish(at: deadline)
+            completedRound = true
+            guard state == .finished, settings.autoAdvance else { break }
+
+            phase = phaseAfterFinish
+            // An expired break can be settled. A wholly missed auto-started focus
+            // begins on wake so the unobserved focus cannot be counted.
+            let missedEntireFocus = phase == .focus
+                && sampledAt.timeIntervalSince(deadline) >= settings.duration(for: phase)
+            startRound(at: missedEntireFocus ? sampledAt : deadline)
+        }
+        return !completedRound
     }
 
     private func beginRunning(at date: Date) {
@@ -164,9 +176,5 @@ final class TimerEngine {
         state = .finished
         notifications?.notifyCompletion(of: finishedPhase, soundEnabled: settings.soundEnabled)
         onPhaseFinished?(finishedPhase)
-        if state == .finished && settings.autoAdvance {
-            phase = phaseAfterFinish
-            startRound(at: now(), following: end)
-        }
     }
 }

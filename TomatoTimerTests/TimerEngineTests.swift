@@ -177,13 +177,42 @@ final class TimerEngineTests: XCTestCase {
         }
         timer.start()
         XCTAssertEqual(notifications.authorizationRequests, 1)
-        fixture.advance(1_800)
+        fixture.advance(1_799)
         timer.pause()
         XCTAssertEqual(timer.phase, .shortBreak)
         XCTAssertEqual(timer.state, .running)
-        XCTAssertEqual(timer.remaining, 300)
+        XCTAssertEqual(timer.remaining, 1)
         XCTAssertEqual(notifications.completions.map(\.phase), [.focus])
         XCTAssertEqual(notifications.completions.map(\.sound), [false])
+    }
+
+    @MainActor
+    func testAutoAdvanceSettlesExpiredBreakAndPreservesFocusAccounting() throws {
+        for (elapsed, expectedRemaining) in [(1_800.0, 1_500.0), (1_860.0, 1_440.0), (3_600.0, 1_500.0)] {
+            let fixture = Fixture()
+            fixture.settings.autoAdvance = true
+            let timer = fixture.timer
+            let startedAt = fixture.date
+            var completed: [TimerPhase] = []
+            timer.onPhaseFinished = { completed.append($0) }
+
+            timer.start()
+            fixture.advance(elapsed)
+            timer.refresh()
+            timer.refresh()
+
+            let context = "首次刷新距开始 \(elapsed) 秒"
+            XCTAssertEqual(timer.phase, .focus, context)
+            XCTAssertEqual(timer.state, .running, context)
+            XCTAssertEqual(timer.remaining, expectedRemaining, accuracy: 0.001, context)
+            XCTAssertEqual(completed, [.focus, .shortBreak], context)
+            XCTAssertEqual(timer.completedFocusCount, 1, context)
+            XCTAssertEqual(fixture.sessions.count, 1, context)
+            let session = try XCTUnwrap(fixture.sessions.first)
+            XCTAssertEqual(session.start, startedAt, context)
+            XCTAssertEqual(session.end, startedAt.addingTimeInterval(1_500), context)
+            XCTAssertEqual(session.duration, 1_500, context)
+        }
     }
 }
 
