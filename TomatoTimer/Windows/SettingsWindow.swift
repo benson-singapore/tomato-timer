@@ -29,6 +29,7 @@ struct SettingsWindow: View {
                 section("桌面番茄") {
                     row("始终置顶") { switchControl("始终置顶", $settings.alwaysOnTop) }
                     row("不透明度") { opacityControl }
+                    row("刘海计时提示") { switchControl("刘海计时提示", $settings.showNotchActivity) }
                 }
             }
             .frame(maxWidth: 710)

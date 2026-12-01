@@ -31,12 +31,15 @@ private struct TimerStatusMenu: View {
         Text("\(timer.statusText)　\(timer.clockText)")
         Divider()
         Button(timer.actionText) { app.performPrimaryAction() }
-        Button("跳过本轮") { timer.skip() }.disabled(timer.state == .idle)
-        Button("重置本轮") { timer.reset() }.disabled(timer.state == .idle)
+        Button("跳过本轮") { app.skipRound() }.disabled(timer.state == .idle)
+        Button("重置本轮") { app.resetRound() }.disabled(timer.state == .idle)
         Divider()
         Button("专注统计…") { app.showStats() }
         Button("专注记录…") { app.showHistory() }
         Button("设置…") { app.showSettings() }
+        Divider()
+        @Bindable var settings = app.settings
+        Toggle("刘海计时提示", isOn: $settings.showNotchActivity)
     }
 }
 
@@ -46,6 +49,7 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
     let timer: TimerEngine
     let stats: StatsService
     private var panel: TomatoPanel?
+    private var notch: NotchActivityController?
     private let navigation = ManagementNavigation()
     private var managementWindow: NSWindow?
 
@@ -64,6 +68,16 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
             showHistory: { [weak self] in self?.showHistory() },
             showSettings: { [weak self] in self?.showSettings() })
         self.panel = panel
+        let notch = NotchActivityController(timer: timer, settings: settings) { [weak self] in
+            self?.performPrimaryAction()
+        }
+        self.notch = notch
+        timer.onPhaseFinished = { [weak self] phase in
+            guard let self else { return }
+            let next = self.timer.nextPhase
+            self.panel?.showCompletion(of: phase, nextPhase: next)
+            self.notch?.showCompletion(of: phase, nextPhase: next)
+        }
         panel.showOnDesktop()
     }
 
@@ -73,13 +87,22 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
+    func applicationDidChangeScreenParameters(_ notification: Notification) {
+        notch?.updateVisibility()
+    }
+
+    func applicationDidUnhide(_ notification: Notification) {
+        notch?.updateVisibility()
+    }
+
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        func add(_ title: String, _ action: Selector, enabled: Bool = true) {
+        func add(_ title: String, _ action: Selector, enabled: Bool = true, checked: Bool = false) {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
             item.target = self
             item.isEnabled = enabled
+            item.state = checked ? .on : .off
             menu.addItem(item)
         }
         add(timer.actionText, #selector(performPrimaryAction))
@@ -89,21 +112,27 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
         add("专注统计…", #selector(showStats))
         add("专注记录…", #selector(showHistory))
         add("设置…", #selector(showSettings))
+        menu.addItem(.separator())
+        add("刘海计时提示", #selector(toggleNotchActivity), checked: settings.showNotchActivity)
         return menu
     }
 
     @objc func performPrimaryAction() {
+        notch?.clearCompletion()
         if let panel { panel.performPrimaryAction() } else { timer.performPrimaryAction() }
     }
 
     @objc func skipRound() {
+        notch?.clearCompletion()
         timer.skip()
     }
 
     @objc func resetRound() {
+        notch?.clearCompletion()
         timer.reset()
     }
 
+    @objc private func toggleNotchActivity() { settings.showNotchActivity.toggle() }
     @objc func showStats() { showManagement(.stats) }
     @objc func showHistory() { showManagement(.history) }
     @objc func showSettings() { showManagement(.settings) }

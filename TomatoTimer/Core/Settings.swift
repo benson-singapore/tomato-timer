@@ -12,6 +12,7 @@ final class Settings {
     var longBreakInterval: Int { didSet { defaults.set(longBreakInterval, forKey: Key.longBreakInterval) } }
     var soundEnabled: Bool { didSet { defaults.set(soundEnabled, forKey: Key.soundEnabled) } }
     var autoAdvance: Bool { didSet { defaults.set(autoAdvance, forKey: Key.autoAdvance) } }
+    var showNotchActivity: Bool { didSet { defaults.set(showNotchActivity, forKey: Key.showNotchActivity) } }
     var alwaysOnTop: Bool { didSet { defaults.set(alwaysOnTop, forKey: Key.alwaysOnTop) } }
     var opacity: Double { didSet { defaults.set(opacity, forKey: Key.opacity) } }
     var windowPosition: CGPoint? {
@@ -28,6 +29,7 @@ final class Settings {
         longBreakInterval = defaults.object(forKey: Key.longBreakInterval) as? Int ?? 4
         soundEnabled = defaults.object(forKey: Key.soundEnabled) as? Bool ?? true
         autoAdvance = defaults.bool(forKey: Key.autoAdvance)
+        showNotchActivity = defaults.object(forKey: Key.showNotchActivity) as? Bool ?? true
         alwaysOnTop = defaults.bool(forKey: Key.alwaysOnTop)
         opacity = defaults.object(forKey: Key.opacity) as? Double ?? 1
         if let coordinates = defaults.array(forKey: Key.windowPosition) as? [Double],
@@ -53,6 +55,7 @@ final class Settings {
         static let longBreakInterval = "timer.longBreakInterval"
         static let soundEnabled = "timer.soundEnabled"
         static let autoAdvance = "timer.autoAdvance"
+        static let showNotchActivity = "window.showNotchActivity"
         static let alwaysOnTop = "window.alwaysOnTop"
         static let opacity = "window.opacity"
         static let windowPosition = "window.position"

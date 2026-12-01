@@ -63,10 +63,6 @@ final class TomatoPanel: NSPanel {
             let preferred = settings.windowPosition ?? CGPoint(x: screen.maxX - frame.width - 24, y: screen.maxY - frame.height - 24)
             setFrameOrigin(safeOrigin(preferred))
         }
-        timer.onPhaseFinished = { [weak self, weak timer] phase in
-            guard let self, let timer else { return }
-            self.presentation.showCompletion(phase: phase, nextPhase: timer.nextPhase)
-        }
     }
 
     func showOnDesktop() {
@@ -81,6 +77,10 @@ final class TomatoPanel: NSPanel {
         }
         desktopObservation = nil
         orderFrontRegardless()
+    }
+
+    func showCompletion(of phase: TimerPhase, nextPhase: TimerPhase) {
+        presentation.showCompletion(phase: phase, nextPhase: nextPhase)
     }
 
     override func mouseEntered(with event: NSEvent) { updateHover(event) }
