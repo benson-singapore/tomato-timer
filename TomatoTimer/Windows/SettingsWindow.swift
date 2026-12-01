@@ -30,6 +30,7 @@ struct SettingsWindow: View {
                     row("始终置顶") { switchControl("始终置顶", $settings.alwaysOnTop) }
                     row("不透明度") { opacityControl }
                     row("刘海计时提示") { switchControl("刘海计时提示", $settings.showNotchActivity) }
+                    row("刘海底部加高") { notchHeightControl }
                 }
             }
             .frame(maxWidth: 710)
@@ -112,6 +113,17 @@ struct SettingsWindow: View {
 
     private func readAuthorization() async {
         notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    private var notchHeightControl: some View {
+        Stepper(value: $settings.notchHeightExtension, in: Settings.notchHeightExtensionRange) {
+            Text("\(settings.notchHeightExtension) 点")
+                .monospacedDigit()
+                .foregroundStyle(palette.muted)
+                .accessibilityLabel("刘海底部加高 \(settings.notchHeightExtension) 点")
+        }
+        .font(.system(size: 12))
+        .controlSize(.small)
     }
 }
 

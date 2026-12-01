@@ -45,7 +45,9 @@ final class NotchActivityController {
     func updateVisibility() {
         if timer.state == .idle || !settings.showNotchActivity { clearCompletion() }
         guard settings.showNotchActivity, timer.state != .idle, !NSApp.isHidden,
-              let nextLayout = NSScreen.screens.lazy.compactMap(NotchLayout.init).first else {
+              let nextLayout = NSScreen.screens.lazy.compactMap({
+                  NotchLayout($0, heightExtension: self.settings.notchHeightExtension)
+              }).first else {
             window?.orderOut(nil)
             return
         }
@@ -60,6 +62,7 @@ final class NotchActivityController {
     private func observeVisibility() {
         withObservationTracking {
             _ = settings.showNotchActivity
+            _ = settings.notchHeightExtension
             _ = timer.state
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeVisibility() }
@@ -97,20 +100,25 @@ final class NotchActivityController {
 
 private struct NotchLayout: Equatable {
     let frame: CGRect
+    let controlsHeight: CGFloat
     let cameraWidth: CGFloat
     let wingWidth: CGFloat
 
-    init?(_ screen: NSScreen) {
+    init?(_ screen: NSScreen, heightExtension: Int) {
         guard screen.safeAreaInsets.top > 0,
               let left = screen.auxiliaryTopLeftArea,
               let right = screen.auxiliaryTopRightArea,
               left.maxX < right.minX else { return nil }
 
-        let top = min(left.maxY, right.maxY)
-        let height = top - max(left.minY, right.minY)
+        let top = screen.frame.maxY
+        let inset = screen.safeAreaInsets.top
         let sideWidth = min(108, left.width, right.width)
-        guard height >= 24, sideWidth >= 86 else { return nil }
+        guard inset >= 24, sideWidth >= 86 else { return nil }
 
+        // The curved camera housing can extend below AppKit's top safe-area inset.
+        // Extend only the background so the controls stay aligned with the menu bar.
+        let height = inset + CGFloat(heightExtension)
+        controlsHeight = inset
         cameraWidth = right.minX - left.maxX
         wingWidth = sideWidth
         frame = CGRect(x: left.maxX - sideWidth, y: top - height,
@@ -145,14 +153,14 @@ private struct NotchFace: View {
         if let layout = activity?.layout {
             HStack(spacing: 0) {
                 clockWing
-                    .frame(width: layout.wingWidth, height: layout.frame.height)
+                    .frame(width: layout.wingWidth, height: layout.controlsHeight)
                 Color.clear
                     .frame(width: layout.cameraWidth)
                     .accessibilityHidden(true)
                 actionWing
-                    .frame(width: layout.wingWidth, height: layout.frame.height)
+                    .frame(width: layout.wingWidth, height: layout.controlsHeight)
             }
-            .frame(width: layout.frame.width, height: layout.frame.height)
+            .frame(width: layout.frame.width, height: layout.frame.height, alignment: .top)
             .foregroundStyle(.white)
             .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12))
             .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: finished)

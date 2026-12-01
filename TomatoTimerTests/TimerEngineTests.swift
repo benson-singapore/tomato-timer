@@ -139,12 +139,14 @@ final class TimerEngineTests: XCTestCase {
     func testSettingsReloadAllValuesAndClearWindowPosition() {
         let fixture = Fixture()
         let settings = fixture.settings
+        XCTAssertEqual(settings.notchHeightExtension, 6)
         settings.focusMinutes = 40
         settings.shortBreakMinutes = 7
         settings.longBreakMinutes = 20
         settings.longBreakInterval = 3
         settings.soundEnabled = false
         settings.autoAdvance = true
+        settings.notchHeightExtension = 12
         settings.alwaysOnTop = true
         settings.opacity = 0.7
         settings.windowPosition = CGPoint(x: -40.5, y: 23.25)
@@ -156,6 +158,7 @@ final class TimerEngineTests: XCTestCase {
         XCTAssertEqual(reloaded.longBreakInterval, 3)
         XCTAssertFalse(reloaded.soundEnabled)
         XCTAssertTrue(reloaded.autoAdvance)
+        XCTAssertEqual(reloaded.notchHeightExtension, 12)
         XCTAssertTrue(reloaded.alwaysOnTop)
         XCTAssertEqual(reloaded.opacity, 0.7)
         XCTAssertEqual(reloaded.windowPosition, CGPoint(x: -40.5, y: 23.25))
