@@ -90,6 +90,34 @@ final class StatsServiceTests: XCTestCase {
     }
 
     @MainActor
+    func testHistoryFiltersCompletedDaysAndTagsBeforePaging() throws {
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = .gmt
+        let stats = try makeStats(calendar: calendar)
+        let now = date("2026-12-01T12:00:00Z")
+        let pageSize = FocusHistoryPage.size
+
+        for index in 0...pageSize {
+            let end = now.addingTimeInterval(-Double(index + 1) * 70)
+            try stats.record(FocusSession(start: end.addingTimeInterval(-60), end: end, duration: 60, tag: "Café 写作"))
+        }
+        for (end, tag) in [(date("2026-10-01T12:00:00Z"), "Café 写作"), (now, nil), (now.addingTimeInterval(60), "Café 写作")] {
+            try stats.record(FocusSession(start: end.addingTimeInterval(-60), end: end, duration: 60, tag: tag))
+        }
+
+        let first = try stats.history(range: .today, matching: " cafe ", offset: 0, asOf: now)
+        let second = try stats.history(range: .today, matching: " cafe ", offset: pageSize, asOf: now)
+        XCTAssertEqual(first.rows.count, pageSize)
+        XCTAssertTrue(first.hasMore)
+        XCTAssertEqual(second.rows.count, 1)
+        XCTAssertFalse(second.hasMore)
+        XCTAssertEqual(first.rows.first?.end, now.addingTimeInterval(-70))
+        XCTAssertEqual(second.rows.first?.end, now.addingTimeInterval(-Double(pageSize + 1) * 70))
+        XCTAssertEqual(try stats.history(range: .all, matching: "写作", offset: pageSize, asOf: now).rows.count, 2)
+        XCTAssertNil(try stats.history(range: .today, matching: "", offset: 0, asOf: now).rows.first?.tag)
+    }
+
+    @MainActor
     private func makeStats(calendar: Calendar) throws -> StatsService {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: FocusSession.self, configurations: config)

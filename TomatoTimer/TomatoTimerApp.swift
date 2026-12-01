@@ -35,6 +35,7 @@ private struct TimerStatusMenu: View {
         Button("重置本轮") { timer.reset() }.disabled(timer.state == .idle)
         Divider()
         Button("专注统计…") { app.showStats() }
+        Button("专注记录…") { app.showHistory() }
         Button("设置…") { app.showSettings() }
     }
 }
@@ -45,8 +46,8 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
     let timer: TimerEngine
     let stats: StatsService
     private var panel: TomatoPanel?
-    private var statsWindow: NSWindow?
-    private var settingsWindow: NSWindow?
+    private let navigation = ManagementNavigation()
+    private var managementWindow: NSWindow?
 
     override init() {
         let settings = Settings()
@@ -60,6 +61,7 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let panel = TomatoPanel(timer: timer, settings: settings,
             showStats: { [weak self] in self?.showStats() },
+            showHistory: { [weak self] in self?.showHistory() },
             showSettings: { [weak self] in self?.showSettings() })
         self.panel = panel
         panel.showOnDesktop()
@@ -67,6 +69,7 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         panel?.showOnDesktop()
+        showManagement(navigation.section)
         return true
     }
 
@@ -74,41 +77,42 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate {
         if let panel { panel.performPrimaryAction() } else { timer.performPrimaryAction() }
     }
 
-    func showStats() {
-        if let statsWindow { bringForward(statsWindow); return }
-        let view = StatsWindow(stats: stats, timer: timer)
-        let window = makeWindow(title: "专注统计", size: CGSize(width: 600, height: 380), resizable: true, view: view)
-        statsWindow = window
-        bringForward(window)
-    }
+    func showStats() { showManagement(.stats) }
+    func showHistory() { showManagement(.history) }
+    func showSettings() { showManagement(.settings) }
 
-    func showSettings() {
-        if let settingsWindow { bringForward(settingsWindow); return }
-        let view = SettingsWindow(settings: settings)
-        let window = makeWindow(title: "设置", size: CGSize(width: 448, height: 450), resizable: false, view: view)
-        settingsWindow = window
-        bringForward(window)
-    }
-
-    private func makeWindow<Content: View>(
-        title: String, size: CGSize, resizable: Bool, view: Content
-    ) -> NSWindow {
-        var mask: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
-        if resizable { mask.insert(.resizable) }
-        let window = NSWindow(contentRect: CGRect(origin: .zero, size: size), styleMask: mask, backing: .buffered, defer: false)
-        window.title = title
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
-        window.isMovableByWindowBackground = true
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: view)
-        window.setContentSize(size)
-        if resizable { window.contentMinSize = CGSize(width: 520, height: 380) }
-        window.center()
-        return window
-    }
-
-    private func bringForward(_ window: NSWindow) {
+    private func showManagement(_ section: ManagementSection) {
+        navigation.section = section
+        let window: NSWindow
+        if let managementWindow {
+            window = managementWindow
+        } else {
+            let size = ManagementWindow.initialSize
+            window = NSWindow(
+                contentRect: CGRect(origin: .zero, size: size),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                backing: .buffered, defer: false
+            )
+            window.title = "番茄时钟"
+            window.isReleasedWhenClosed = false
+            let host = NSHostingController(rootView: ManagementWindow(
+                navigation: navigation, settings: settings, timer: timer, stats: stats
+            ))
+            host.sizingOptions = []
+            window.contentViewController = host
+            window.contentMinSize = ManagementWindow.minimumSize
+            window.setContentSize(size)
+            if let screen = panel?.screen ?? NSScreen.main {
+                let visible = screen.visibleFrame
+                window.setFrameOrigin(CGPoint(
+                    x: visible.midX - window.frame.width / 2,
+                    y: visible.midY - window.frame.height / 2
+                ))
+            } else {
+                window.center()
+            }
+            managementWindow = window
+        }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }

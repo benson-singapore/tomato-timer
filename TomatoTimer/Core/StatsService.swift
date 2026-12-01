@@ -45,6 +45,28 @@ struct FocusBreakdown {
     fileprivate(set) var tags: [FocusTagTotals] = []
 }
 
+enum FocusHistoryRange: String, CaseIterable {
+    case today = "今天"
+    case last7Days = "最近 7 天"
+    case last30Days = "最近 30 天"
+    case all = "全部时间"
+
+    fileprivate var lookbackDays: Int? {
+        switch self {
+        case .today: 0
+        case .last7Days: 6
+        case .last30Days: 29
+        case .all: nil
+        }
+    }
+}
+
+struct FocusHistoryPage {
+    static let size = 40
+    let rows: [FocusSession]
+    let hasMore: Bool
+}
+
 @MainActor
 final class StatsService {
     private var modelContext: ModelContext?
@@ -118,6 +140,30 @@ final class StatsService {
                 }
             }
         return result
+    }
+
+    func history(
+        range: FocusHistoryRange, matching tag: String, offset: Int, asOf date: Date = .now
+    ) throws -> FocusHistoryPage {
+        let start = range.lookbackDays.flatMap {
+            calendar.date(byAdding: .day, value: -$0, to: calendar.startOfDay(for: date))
+        } ?? .distantPast
+        let search = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+        let predicate: Predicate<FocusSession>
+        if search.isEmpty {
+            predicate = #Predicate { $0.end >= start && $0.end <= date }
+        } else {
+            predicate = #Predicate {
+                $0.end >= start && $0.end <= date && $0.tag?.localizedStandardContains(search) == true
+            }
+        }
+        var fetch = FetchDescriptor(
+            predicate: predicate, sortBy: [.init(\.end, order: .reverse), .init(\.start, order: .reverse)]
+        )
+        fetch.fetchOffset = offset
+        fetch.fetchLimit = FocusHistoryPage.size + 1
+        let rows = try context().fetch(fetch)
+        return FocusHistoryPage(rows: Array(rows.prefix(FocusHistoryPage.size)), hasMore: rows.count > FocusHistoryPage.size)
     }
 
     private func periodInterval(_ period: StatsPeriod, asOf date: Date) -> DateInterval? {

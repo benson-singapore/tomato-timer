@@ -11,8 +11,10 @@ struct SettingsWindow: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("设置").font(.system(size: 22, weight: .semibold)).padding(.bottom, 4)
+            VStack(alignment: .leading, spacing: 16) {
+                Text("设置")
+                    .font(.system(size: 25, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
                 section("计时") {
                     row("专注") { minuteField("专注", $settings.focusMinutes) }
                     row("短休息") { minuteField("短休息", $settings.shortBreakMinutes) }
@@ -29,9 +31,9 @@ struct SettingsWindow: View {
                     row("不透明度") { opacityControl }
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 13)
-            .padding(.bottom, 8)
+            .frame(maxWidth: 710)
+            .padding(26)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(palette.panel)
         .foregroundStyle(palette.ink)
@@ -44,10 +46,15 @@ struct SettingsWindow: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.system(size: 13, weight: .semibold)).padding(.bottom, 2)
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .padding(.bottom, 8)
+                .accessibilityAddTraits(.isHeader)
             content()
         }
-        .padding(.top, 5)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(palette.field.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
     }
 
     private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
@@ -58,7 +65,7 @@ struct SettingsWindow: View {
                 Spacer()
                 content()
             }
-            .frame(minHeight: 33)
+            .frame(minHeight: 36)
         }
     }
 

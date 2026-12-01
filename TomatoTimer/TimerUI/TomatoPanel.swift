@@ -13,6 +13,7 @@ final class TomatoPanel: NSPanel {
     private let timer: TimerEngine
     private let presentation = TomatoPresentation()
     private let showStats: () -> Void
+    private let showHistory: () -> Void
     private let showSettings: () -> Void
     private let durationPopover = NSPopover()
     private var press: Press?
@@ -20,10 +21,14 @@ final class TomatoPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
-    init(timer: TimerEngine, settings: Settings, showStats: @escaping () -> Void, showSettings: @escaping () -> Void) {
+    init(
+        timer: TimerEngine, settings: Settings,
+        showStats: @escaping () -> Void, showHistory: @escaping () -> Void, showSettings: @escaping () -> Void
+    ) {
         self.timer = timer
         self.settings = settings
         self.showStats = showStats
+        self.showHistory = showHistory
         self.showSettings = showSettings
         super.init(
             contentRect: CGRect(origin: .zero, size: TomatoFace.panelSize),
@@ -245,6 +250,7 @@ final class TomatoPanel: NSPanel {
         menu.addItem(item("重置本轮", #selector(reset), enabled: timer.state != .idle))
         menu.addItem(.separator())
         menu.addItem(item("专注统计…", #selector(openStats)))
+        menu.addItem(item("专注记录…", #selector(openHistory)))
         menu.addItem(item("设置…", #selector(openSettings)))
         menu.addItem(.separator())
         menu.addItem(item("退出番茄时钟", #selector(quit)))
@@ -264,6 +270,7 @@ final class TomatoPanel: NSPanel {
     @objc private func skip() { presentation.clearCompletion(); timer.skip() }
     @objc private func reset() { presentation.clearCompletion(); timer.reset() }
     @objc private func openStats() { showStats() }
+    @objc private func openHistory() { showHistory() }
     @objc private func openSettings() { showSettings() }
     @objc private func quit() { NSApp.terminate(nil) }
 }

@@ -18,9 +18,11 @@ struct StatsWindow: View {
     private var calendar: Calendar { .autoupdatingCurrent }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
+        VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Text("专注统计").font(.system(size: 22, weight: .semibold))
+                Text("专注统计")
+                    .font(.system(size: 25, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 periodPicker
             }
@@ -40,13 +42,13 @@ struct StatsWindow: View {
                         .background(palette.field.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
                 } else {
                     chart
+                        .padding(16)
+                        .background(palette.field.opacity(0.42), in: RoundedRectangle(cornerRadius: 10))
                     tagTable
                 }
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 14)
-        .padding(.bottom, 18)
+        .padding(26)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(palette.panel)
         .foregroundStyle(palette.ink)
@@ -54,9 +56,6 @@ struct StatsWindow: View {
         .onChange(of: period) { _, _ in reload() }
         .onChange(of: timer.completedFocusCount) { _, _ in reload() }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in reload() }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
-            if (notification.object as? NSWindow)?.title == "专注统计" { reload() }
-        }
     }
 
     private var periodPicker: some View {
@@ -85,7 +84,7 @@ struct StatsWindow: View {
     }
 
     private var metrics: some View {
-        HStack(alignment: .top, spacing: 32) {
+        HStack(alignment: .top, spacing: 12) {
             metric("专注时长", formatDuration(breakdown.totals.duration))
             metric("完成番茄", "\(breakdown.totals.count)")
             metric("连续专注", "\(streak) 天")
@@ -95,8 +94,15 @@ struct StatsWindow: View {
     private func metric(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.system(size: 12)).foregroundStyle(palette.muted)
-            Text(value).font(.system(size: 25, weight: .semibold)).monospacedDigit()
+            Text(value)
+                .font(.system(size: 25, weight: .semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(palette.field.opacity(0.68), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .combine)
     }
 
@@ -219,7 +225,7 @@ struct StatsWindow: View {
                     }
                 }
             }
-            .frame(height: CGFloat(min(2, breakdown.tags.count)) * 26)
+            .frame(height: CGFloat(min(3, breakdown.tags.count)) * 26)
         }
         .font(.system(size: 12))
     }
