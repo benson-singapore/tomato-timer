@@ -12,13 +12,14 @@ final class AlertSoundServiceTests: XCTestCase {
         XCTAssertTrue(settings.soundEnabled)
         XCTAssertEqual(settings.focusAlertSoundID, AlertSound.defaultFocusID)
         XCTAssertEqual(settings.breakAlertSoundID, AlertSound.defaultBreakID)
-        XCTAssertFalse(settings.continuousRinging)
+        XCTAssertEqual(settings.alertRepeat, .times(3))
+        XCTAssertEqual(AlertRepeat.allCases.map(\.displayName), ["1 次", "2 次", "3 次", "4 次", "5 次", "持续"])
         XCTAssertEqual(settings.alertRingLimit, .oneMinute)
         XCTAssertEqual(settings.alertVolumePercent, 75)
 
         settings.focusAlertSoundID = "system:Ping.aiff"
         settings.breakAlertSoundID = "bundled:birdsong"
-        settings.continuousRinging = true
+        settings.alertRepeat = .times(5)
         settings.alertRingLimit = .fiveMinutes
         settings.alertVolumePercent = 140
         XCTAssertEqual(settings.alertVolumePercent, 100)
@@ -28,11 +29,33 @@ final class AlertSoundServiceTests: XCTestCase {
         let reloaded = Settings(defaults: defaults)
         XCTAssertEqual(reloaded.focusAlertSoundID, "system:Ping.aiff")
         XCTAssertEqual(reloaded.breakAlertSoundID, "bundled:birdsong")
-        XCTAssertTrue(reloaded.continuousRinging)
+        XCTAssertEqual(reloaded.alertRepeat, .times(5))
         XCTAssertEqual(reloaded.alertRingLimit, .fiveMinutes)
         XCTAssertEqual(reloaded.alertVolumePercent, 0)
         XCTAssertFalse(reloaded.soundEnabled)
         XCTAssertEqual(AlertRingLimit.allCases.map(\.rawValue), [30, 60, 180, 300])
+    }
+
+    @MainActor
+    func testMigratesLegacyRepeatAndPreservesExistingSelection() throws {
+        let cases: [(legacy: Bool, stored: AlertRepeat?, expected: AlertRepeat)] = [
+            (true, nil, .continuous),
+            (false, nil, .times(3)),
+            (true, .times(5), .times(5)),
+            (false, .continuous, .continuous)
+        ]
+        for (legacy, stored, expected) in cases {
+            let suite = "TomatoTimerAlertMigrationTests.\(UUID())"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            defaults.set(legacy, forKey: "alert.continuousRinging")
+            defaults.set(stored?.rawValue, forKey: "alert.repeat")
+
+            XCTAssertEqual(Settings(defaults: defaults).alertRepeat, expected)
+            XCTAssertNil(defaults.object(forKey: "alert.continuousRinging"))
+            XCTAssertEqual(defaults.object(forKey: "alert.repeat") as? Int, expected.rawValue)
+            XCTAssertEqual(Settings(defaults: defaults).alertRepeat, expected)
+        }
     }
 
     @MainActor
@@ -90,6 +113,24 @@ final class AlertSoundServiceTests: XCTestCase {
     }
 
     @MainActor
+    func testEachRingSelectionCompletesExactlyItsNumberOfPlays() {
+        for count in 1...5 {
+            let fixture = AlertFixture()
+            fixture.settings.alertRepeat = .times(count)
+            fixture.service.ring(for: .focus)
+            XCTAssertEqual(fixture.player.numberOfLoops, count - 1)
+            for pass in 1...count {
+                XCTAssertTrue(fixture.service.isRinging)
+                fixture.player.finishPass()
+                XCTAssertEqual(fixture.player.completedPasses, pass)
+            }
+            XCTAssertFalse(fixture.service.isRinging)
+            fixture.player.finishPass()
+            XCTAssertEqual(fixture.player.completedPasses, count)
+        }
+    }
+
+    @MainActor
     func testStopCancelsRemainingPlaysAfterFirstOrSecondPass() {
         for passesBeforeStop in 1...2 {
             let fixture = AlertFixture()
@@ -131,7 +172,7 @@ final class AlertSoundServiceTests: XCTestCase {
     func testContinuousPlaybackStopsAtConfiguredLimit() async {
         let clock = PlaybackClock()
         let fixture = AlertFixture(sleep: clock.sleep)
-        fixture.settings.continuousRinging = true
+        fixture.settings.alertRepeat = .continuous
         fixture.settings.alertRingLimit = .thirtySeconds
         fixture.service.ring(for: .focus)
         XCTAssertEqual(fixture.player.numberOfLoops, -1)
@@ -183,14 +224,6 @@ final class AlertSoundServiceTests: XCTestCase {
         XCTAssertFalse(fixture.player.isPlaying)
     }
 
-    @MainActor
-    func testKnownFocusStatusSuppressesAutomaticRingWithoutDisablingPreview() {
-        let fixture = AlertFixture(suppressRing: true)
-        fixture.service.ring(for: .focus)
-        XCTAssertTrue(fixture.playedURLs.isEmpty)
-        fixture.service.play(sound: fixture.focusSound)
-        XCTAssertEqual(fixture.service.previewingSoundID, fixture.focusSound.id)
-    }
 }
 
 @MainActor
@@ -204,16 +237,13 @@ private final class AlertFixture {
     let breakSound = AlertSound(id: AlertSound.defaultBreakID, displayName: "柔和提示", source: .bundled,
                                 url: URL(fileURLWithPath: "/soft-chime.wav"))
     private let sleep: (Duration) async throws -> Void
-    private let suppressRing: Bool
     private(set) var playedURLs: [URL] = []
 
-    init(sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-         suppressRing: Bool = false) {
+    init(sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         let defaults = UserDefaults(suiteName: suite)!
         self.defaults = defaults
         settings = Settings(defaults: defaults)
         self.sleep = sleep
-        self.suppressRing = suppressRing
     }
 
     deinit { defaults.removePersistentDomain(forName: suite) }
@@ -223,7 +253,7 @@ private final class AlertFixture {
         makePlayer: { [unowned self] url in
             playedURLs.append(url)
             return player
-        }, sleep: sleep, shouldSuppressRing: { [unowned self] in suppressRing }
+        }, sleep: sleep
     )
 }
 

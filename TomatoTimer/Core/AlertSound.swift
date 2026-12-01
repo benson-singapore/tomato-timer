@@ -42,6 +42,35 @@ struct AlertSound: Identifiable, Equatable {
     }
 }
 
+enum AlertRepeat: Hashable, CaseIterable, RawRepresentable {
+    case times(Int)
+    case continuous
+
+    static let defaultValue: Self = .times(3)
+    private static let repeatCounts = 1...5
+    static let allCases = repeatCounts.map(Self.times) + [.continuous]
+
+    init?(rawValue: Int) {
+        if rawValue == 0 { self = .continuous }
+        else if Self.repeatCounts.contains(rawValue) { self = .times(rawValue) }
+        else { return nil }
+    }
+
+    var rawValue: Int {
+        switch self {
+        case .times(let count): count
+        case .continuous: 0
+        }
+    }
+
+    var displayName: String {
+        switch self {
+        case .times(let count): "\(count) 次"
+        case .continuous: "持续"
+        }
+    }
+}
+
 enum AlertRingLimit: Int, CaseIterable, Identifiable {
     case thirtySeconds = 30
     case oneMinute = 60

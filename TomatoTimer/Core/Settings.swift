@@ -15,7 +15,13 @@ final class Settings {
     var soundEnabled: Bool { didSet { defaults.set(soundEnabled, forKey: Key.soundEnabled) } }
     var focusAlertSoundID: AlertSound.ID { didSet { defaults.set(focusAlertSoundID, forKey: Key.focusAlertSoundID) } }
     var breakAlertSoundID: AlertSound.ID { didSet { defaults.set(breakAlertSoundID, forKey: Key.breakAlertSoundID) } }
-    var continuousRinging: Bool { didSet { defaults.set(continuousRinging, forKey: Key.continuousRinging) } }
+    var alertRepeat: AlertRepeat {
+        get { storedAlertRepeat }
+        set { storedAlertRepeat = AlertRepeat(rawValue: newValue.rawValue) ?? .defaultValue }
+    }
+    private var storedAlertRepeat: AlertRepeat {
+        didSet { defaults.set(storedAlertRepeat.rawValue, forKey: Key.alertRepeat) }
+    }
     var alertRingLimit: AlertRingLimit { didSet { defaults.set(alertRingLimit.rawValue, forKey: Key.alertRingLimit) } }
     var alertVolumePercent: Int {
         get { storedAlertVolumePercent }
@@ -44,7 +50,16 @@ final class Settings {
         soundEnabled = defaults.object(forKey: Key.soundEnabled) as? Bool ?? true
         focusAlertSoundID = defaults.string(forKey: Key.focusAlertSoundID) ?? AlertSound.defaultFocusID
         breakAlertSoundID = defaults.string(forKey: Key.breakAlertSoundID) ?? AlertSound.defaultBreakID
-        continuousRinging = defaults.bool(forKey: Key.continuousRinging)
+        let repeatSetting = defaults.object(forKey: Key.alertRepeat)
+        let legacySetting = defaults.object(forKey: Key.continuousRinging)
+        if let repeatSetting {
+            storedAlertRepeat = (repeatSetting as? Int).flatMap(AlertRepeat.init(rawValue:)) ?? .defaultValue
+        } else {
+            let migrated: AlertRepeat = (legacySetting as? Bool) == true ? .continuous : .defaultValue
+            storedAlertRepeat = migrated
+            if legacySetting != nil { defaults.set(migrated.rawValue, forKey: Key.alertRepeat) }
+        }
+        if legacySetting != nil { defaults.removeObject(forKey: Key.continuousRinging) }
         alertRingLimit = AlertRingLimit(rawValue: defaults.integer(forKey: Key.alertRingLimit)) ?? .oneMinute
         let storedVolume = defaults.object(forKey: Key.alertVolumePercent) as? Int ?? 75
         storedAlertVolumePercent = min(100, max(0, storedVolume))
@@ -80,6 +95,7 @@ final class Settings {
         static let focusAlertSoundID = "alert.focusSoundID"
         static let breakAlertSoundID = "alert.breakSoundID"
         static let continuousRinging = "alert.continuousRinging"
+        static let alertRepeat = "alert.repeat"
         static let alertRingLimit = "alert.ringLimitSeconds"
         static let alertVolumePercent = "alert.volumePercent"
         static let autoAdvance = "timer.autoAdvance"

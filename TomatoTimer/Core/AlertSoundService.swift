@@ -1,5 +1,4 @@
 import AVFoundation
-import Intents
 import Observation
 import OSLog
 
@@ -54,7 +53,6 @@ private final class AlertFilePlayer: NSObject, AlertAudioPlayer, AVAudioPlayerDe
 @MainActor
 @Observable
 final class AlertSoundService: PhaseAlertPlaying {
-    private static let defaultRingCount = 3
     let sounds: [AlertSound]
     var isRinging: Bool { playback == .ring }
     var previewingSoundID: AlertSound.ID? {
@@ -70,7 +68,6 @@ final class AlertSoundService: PhaseAlertPlaying {
     private let settings: Settings
     private let makePlayer: (URL) throws -> any AlertAudioPlayer
     private let sleep: (Duration) async throws -> Void
-    private let shouldSuppressRing: () -> Bool
     private let logger = Logger(subsystem: "com.benson.TomatoTimer", category: "AlertSound")
     private var playback: Playback?
     @ObservationIgnored private var player: (any AlertAudioPlayer)?
@@ -78,24 +75,19 @@ final class AlertSoundService: PhaseAlertPlaying {
 
     convenience init(settings: Settings) {
         self.init(settings: settings, sounds: AlertSound.catalog(), makePlayer: { try AlertFilePlayer(url: $0) },
-                  sleep: { try await Task.sleep(for: $0) }, shouldSuppressRing: {
-            let focus = INFocusStatusCenter.default
-            return focus.authorizationStatus == .authorized && focus.focusStatus.isFocused == true
-        })
+                  sleep: { try await Task.sleep(for: $0) })
     }
 
     init(
         settings: Settings,
         sounds: [AlertSound],
         makePlayer: @escaping (URL) throws -> any AlertAudioPlayer,
-        sleep: @escaping (Duration) async throws -> Void,
-        shouldSuppressRing: @escaping () -> Bool = { false }
+        sleep: @escaping (Duration) async throws -> Void
     ) {
         self.settings = settings
         self.sounds = sounds
         self.makePlayer = makePlayer
         self.sleep = sleep
-        self.shouldSuppressRing = shouldSuppressRing
         observePlaybackSettings()
     }
 
@@ -113,13 +105,17 @@ final class AlertSoundService: PhaseAlertPlaying {
 
     func ring(for phase: TimerPhase) {
         stop()
-        guard settings.soundEnabled, !shouldSuppressRing() else { return }
+        guard settings.soundEnabled else { return }
         let fallback = phase == .focus ? AlertSound.defaultFocusID : AlertSound.defaultBreakID
         let selected = phase == .focus ? settings.focusAlertSoundID : settings.breakAlertSoundID
         guard let sound = sounds.first(where: { $0.id == selected }) ?? sounds.first(where: { $0.id == fallback }) else {
             return
         }
-        let additionalLoops = settings.continuousRinging ? -1 : Self.defaultRingCount - 1
+        let additionalLoops: Int
+        switch settings.alertRepeat {
+        case .times(let count): additionalLoops = count - 1
+        case .continuous: additionalLoops = -1
+        }
         start(sound, as: .ring, additionalLoops: additionalLoops)
     }
 

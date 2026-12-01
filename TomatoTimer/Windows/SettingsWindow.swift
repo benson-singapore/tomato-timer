@@ -32,7 +32,15 @@ struct SettingsWindow: View {
                         soundRow("休息结束", phase: .shortBreak, selection: $settings.breakAlertSoundID,
                                  fallback: AlertSound.defaultBreakID)
                         row("提示音量") { alertVolumeControl }
-                        row("持续响铃") { switchControl("持续响铃", $settings.continuousRinging) }
+                        row("响铃次数") {
+                            Picker("响铃次数", selection: $settings.alertRepeat) {
+                                ForEach(AlertRepeat.allCases, id: \.self) { repeatSetting in
+                                    Text(repeatSetting.displayName).tag(repeatSetting)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 112)
+                        }
                         row("最长响铃") {
                             Picker("最长响铃", selection: $settings.alertRingLimit) {
                                 ForEach(AlertRingLimit.allCases) { limit in
@@ -41,11 +49,15 @@ struct SettingsWindow: View {
                             }
                             .labelsHidden()
                             .frame(width: 112)
-                            .disabled(!settings.continuousRinging)
+                            .disabled(settings.alertRepeat != .continuous)
                         }
                     }
                     .disabled(!settings.soundEnabled)
                     row("系统通知") { notificationControl }
+                    Text("提示音由应用播放，不受系统勿扰／专注模式影响。")
+                        .font(.system(size: 12))
+                        .foregroundStyle(palette.muted)
+                        .padding(.top, 4)
                 }
                 section("桌面番茄") {
                     row("始终置顶") { switchControl("始终置顶", $settings.alwaysOnTop) }
