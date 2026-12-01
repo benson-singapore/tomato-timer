@@ -139,7 +139,7 @@ struct SettingsWindow: View {
         HStack(spacing: 10) {
             Slider(value: Binding(get: { Double(settings.alertVolumePercent) },
                                   set: { settings.alertVolumePercent = Int($0.rounded()) }),
-                   in: 0...100, step: 1) {
+                   in: 0...100) {
                 Text("提示音量")
             }
             .labelsHidden()
