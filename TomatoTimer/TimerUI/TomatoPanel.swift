@@ -1,4 +1,5 @@
 import AppKit
+import Observation
 import SwiftUI
 
 @MainActor
@@ -12,13 +13,14 @@ final class TomatoPanel: NSPanel {
     private let settings: Settings
     private let timer: TimerEngine
     private let alertSounds: AlertSoundService
-    private let presentation = TomatoPresentation()
+    private let presentation: TomatoPresentation
     private let showStats: () -> Void
     private let showHistory: () -> Void
     private let showSettings: () -> Void
-    private let durationPopover = NSPopover()
+    private let editorPopover = NSPopover()
     private var press: Press?
     private var desktopObservation: NSKeyValueObservation?
+    private var hasOrderedOnDesktop = false
 
     override var canBecomeKey: Bool { true }
 
@@ -29,11 +31,12 @@ final class TomatoPanel: NSPanel {
         self.timer = timer
         self.settings = settings
         self.alertSounds = alertSounds
+        self.presentation = TomatoPresentation(size: settings.desktopTomatoSize)
         self.showStats = showStats
         self.showHistory = showHistory
         self.showSettings = showSettings
         super.init(
-            contentRect: CGRect(origin: .zero, size: TomatoFace.panelSize),
+            contentRect: CGRect(origin: .zero, size: TomatoFace.panelSize(for: settings.desktopTomatoSize)),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered, defer: false
         )
@@ -44,18 +47,17 @@ final class TomatoPanel: NSPanel {
         hasShadow = false
         hidesOnDeactivate = false
         acceptsMouseMovedEvents = true
-        collectionBehavior = [.managed, .fullScreenNone]
-        level = settings.alwaysOnTop ? .floating : .normal
-        durationPopover.behavior = .transient
+        collectionBehavior = [.managed, .fullScreenNone, .ignoresCycle]
+        level = .normal
+        editorPopover.behavior = .transient
 
         let face = TomatoFace(
             timer: timer, settings: settings, presentation: presentation, alertSounds: alertSounds,
             edit: { [weak self] in self?.editDuration() },
             act: { [weak self] in self?.performFaceAction() }
         )
-        let host = NSHostingView(rootView: face.onChange(of: settings.alwaysOnTop) { [weak self] _, pinned in
-            self?.level = pinned ? .floating : .normal
-        })
+        let host = NSHostingView(rootView: face)
+        host.sizingOptions = []
         host.addTrackingArea(NSTrackingArea(rect: .zero,
             options: [.mouseEnteredAndExited, .mouseMoved, .inVisibleRect, .activeAlways],
             owner: self))
@@ -63,11 +65,13 @@ final class TomatoPanel: NSPanel {
 
         if let screen = NSScreen.main?.visibleFrame {
             let preferred = settings.windowPosition ?? CGPoint(x: screen.maxX - frame.width - 24, y: screen.maxY - frame.height - 24)
-            setFrameOrigin(safeOrigin(preferred))
+            setFrameOrigin(safeOrigin(preferred, size: frame.size))
         }
+        observeDesktopSettings()
     }
 
     func showOnDesktop() {
+        guard settings.showDesktopTomato else { return }
         // The first order sets the panel's Space. Delay it if another app is full screen.
         guard !NSApp.currentSystemPresentationOptions.contains(.fullScreen) else {
             if desktopObservation == nil {
@@ -79,6 +83,60 @@ final class TomatoPanel: NSPanel {
         }
         desktopObservation = nil
         orderFrontRegardless()
+        if !hasOrderedOnDesktop {
+            hasOrderedOnDesktop = true
+            // Assign the regular Space before opting the timer out of Stage Manager's app sets.
+            collectionBehavior = [.canJoinAllApplications, .managed, .fullScreenPrimary, .ignoresCycle]
+            applyDesktopLevel()
+        }
+    }
+
+    private func observeDesktopSettings() {
+        withObservationTracking {
+            _ = settings.showDesktopTomato
+            _ = settings.desktopTomatoSize
+            _ = settings.alwaysOnTop
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.updateDesktopSettings() }
+        }
+    }
+
+    private func updateDesktopSettings() {
+        observeDesktopSettings()
+        if hasOrderedOnDesktop { applyDesktopLevel() }
+        resizeDesktopTomato()
+        if settings.showDesktopTomato {
+            if !isVisible { showOnDesktop() }
+        } else {
+            desktopObservation = nil
+            clearPress()
+            closeEditor()
+            orderOut(nil)
+        }
+    }
+
+    private func applyDesktopLevel() {
+        level = settings.alwaysOnTop ? .floating : .normal
+    }
+
+    private func resizeDesktopTomato() {
+        let setting = settings.desktopTomatoSize
+        guard setting != presentation.size else { return }
+        let size = TomatoFace.panelSize(for: setting)
+        let topRight = CGPoint(x: frame.maxX, y: frame.maxY)
+        let proposed = CGPoint(x: topRight.x - size.width, y: topRight.y - size.height)
+        clearPress()
+        closeEditor()
+        let origin = safeOrigin(proposed, size: size)
+        setFrame(CGRect(origin: origin, size: size), display: isVisible)
+        presentation.size = setting
+        if settings.windowPosition != nil { settings.windowPosition = origin }
+    }
+
+    private func clearPress() {
+        press = nil
+        presentation.dragging = false
+        presentation.hovering = false
     }
 
     func showCompletion(of phase: TimerPhase, nextPhase: TimerPhase) {
@@ -109,7 +167,7 @@ final class TomatoPanel: NSPanel {
             let dy = pointer.y - press.pointer.y
             if presentation.dragging || hypot(dx, dy) >= 4 {
                 presentation.dragging = true
-                if durationPopover.isShown { durationPopover.performClose(nil) }
+                if editorPopover.isShown { editorPopover.performClose(nil) }
                 setFrameOrigin(CGPoint(x: press.origin.x + dx, y: press.origin.y + dy))
             }
             return
@@ -119,7 +177,7 @@ final class TomatoPanel: NSPanel {
             let released = localPoint(event)
             if presentation.dragging {
                 presentation.dragging = false
-                setFrameOrigin(safeOrigin(frame.origin))
+                setFrameOrigin(safeOrigin(frame.origin, size: frame.size))
                 settings.windowPosition = frame.origin
             } else if alertSounds.isRinging, isOnTomato(released) {
                 alertSounds.stop()
@@ -143,7 +201,8 @@ final class TomatoPanel: NSPanel {
     }
 
     private func localPoint(_ event: NSEvent) -> CGPoint {
-        CGPoint(x: event.locationInWindow.x, y: frame.height - event.locationInWindow.y)
+        let scale = presentation.size.scale
+        return CGPoint(x: event.locationInWindow.x / scale, y: (frame.height - event.locationInWindow.y) / scale)
     }
 
     private func isOnTomato(_ point: CGPoint) -> Bool {
@@ -186,8 +245,8 @@ final class TomatoPanel: NSPanel {
         return paths
     }()
 
-    private func safeOrigin(_ proposed: CGPoint) -> CGPoint {
-        let panel = CGRect(origin: proposed, size: frame.size)
+    private func safeOrigin(_ proposed: CGPoint, size: CGSize) -> CGPoint {
+        let panel = CGRect(origin: proposed, size: size)
         let candidates = NSScreen.screens.map(\.visibleFrame)
         guard let best = candidates.max(by: {
             intersectionArea($0, panel) < intersectionArea($1, panel)
@@ -217,33 +276,59 @@ final class TomatoPanel: NSPanel {
     }
 
     private func editDuration() {
-        guard timer.state == .idle, let contentView else { return }
-        if durationPopover.isShown { durationPopover.performClose(nil); return }
+        guard timer.state == .idle else { return }
+        if editorPopover.isShown { editorPopover.performClose(nil); return }
         let phase = timer.phase
-        durationPopover.contentViewController = NSHostingController(rootView: TimerEditor(
+        showEditor(TimerEditor(
             initialMinutes: Int(settings.duration(for: phase) / 60),
-            initialTag: timer.tag ?? "",
-            showsTag: phase == .focus,
-            save: { [weak self] minutes, tag in
+            save: { [weak self] minutes in
                 guard let self, timer.state == .idle, timer.phase == phase else { return }
                 switch phase {
                 case .focus: settings.focusMinutes = minutes
                 case .shortBreak: settings.shortBreakMinutes = minutes
                 case .longBreak: settings.longBreakMinutes = minutes
                 }
-                if phase == .focus { timer.tag = tag }
-                durationPopover.performClose(nil)
+                closeEditor()
             },
-            cancel: { [weak self] in self?.durationPopover.performClose(nil) }
+            cancel: { [weak self] in self?.closeEditor() }
         ))
-        durationPopover.show(relativeTo: CGRect(x: 46, y: 50, width: 84, height: 64),
-                             of: contentView, preferredEdge: .maxY)
-        durationPopover.contentViewController?.view.window?.makeKey()
+    }
+
+    @objc private func editTaskTag() {
+        // Let AppKit dismiss the context menu before showing a transient popover.
+        DispatchQueue.main.async { [weak self] in self?.showTaskTagEditor() }
+    }
+
+    private func showTaskTagEditor() {
+        closeEditor()
+        showEditor(TaskTagEditor(
+            save: { [weak self] tag in
+                self?.timer.setTaskTag(tag)
+                self?.closeEditor()
+            },
+            cancel: { [weak self] in self?.closeEditor() },
+            tag: timer.tag ?? ""
+        ))
+    }
+
+    private func showEditor<Content: View>(_ editor: Content) {
+        guard let contentView else { return }
+        editorPopover.contentViewController = NSHostingController(rootView: editor)
+        let scale = presentation.size.scale
+        let anchor = CGRect(x: 46 * scale, y: 50 * scale, width: 84 * scale, height: 64 * scale)
+        editorPopover.show(relativeTo: anchor,
+                           of: contentView, preferredEdge: .maxY)
+        editorPopover.contentViewController?.view.window?.makeKey()
+    }
+
+    private func closeEditor() {
+        editorPopover.performClose(nil)
     }
 
     private func contextMenu() -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
+        menu.addItem(item("隐藏桌面番茄", #selector(hideDesktopTomato)))
         menu.addItem(item("始终置顶", #selector(togglePinned), state: settings.alwaysOnTop))
         let opacity = NSMenuItem(title: "不透明度", action: nil, keyEquivalent: "")
         let levels = NSMenu()
@@ -258,6 +343,7 @@ final class TomatoPanel: NSPanel {
         menu.addItem(.separator())
         if alertSounds.isRinging { menu.addItem(item("停止响铃", #selector(stopRinging))) }
         if timer.state == .finished { menu.addItem(item(timer.actionText, #selector(advance))) }
+        menu.addItem(item(timer.tag == nil ? "添加标签…" : "编辑标签…", #selector(editTaskTag)))
         menu.addItem(item("跳过本轮", #selector(skip), enabled: timer.state != .idle))
         menu.addItem(item("重置本轮", #selector(reset), enabled: timer.state != .idle))
         menu.addItem(.separator())
@@ -277,6 +363,7 @@ final class TomatoPanel: NSPanel {
         return item
     }
 
+    @objc private func hideDesktopTomato() { settings.showDesktopTomato = false }
     @objc private func togglePinned() { settings.alwaysOnTop.toggle() }
     @objc private func stopRinging() { alertSounds.stop() }
     @objc private func advance() { performPrimaryAction() }

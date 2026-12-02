@@ -1,6 +1,16 @@
 import Foundation
 import Observation
 
+enum DesktopTomatoSize: Int, CaseIterable {
+    case small = 75
+    case standard = 100
+    case large = 125
+    case extraLarge = 150
+
+    var scale: CGFloat { CGFloat(rawValue) / 100 }
+    var label: String { "\(rawValue)%" }
+}
+
 @MainActor
 @Observable
 final class Settings {
@@ -34,6 +44,10 @@ final class Settings {
     var autoCheckUpdates: Bool { didSet { defaults.set(autoCheckUpdates, forKey: Key.autoCheckUpdates) } }
     var showNotchActivity: Bool { didSet { defaults.set(showNotchActivity, forKey: Key.showNotchActivity) } }
     var notchHeightExtension: Int { didSet { defaults.set(notchHeightExtension, forKey: Key.notchHeightExtension) } }
+    var showDesktopTomato: Bool { didSet { defaults.set(showDesktopTomato, forKey: Key.showDesktopTomato) } }
+    var desktopTomatoSize: DesktopTomatoSize {
+        didSet { defaults.set(desktopTomatoSize.rawValue, forKey: Key.desktopTomatoSize) }
+    }
     var alwaysOnTop: Bool { didSet { defaults.set(alwaysOnTop, forKey: Key.alwaysOnTop) } }
     var opacity: Double { didSet { defaults.set(opacity, forKey: Key.opacity) } }
     var windowPosition: CGPoint? {
@@ -70,6 +84,8 @@ final class Settings {
         let storedExtension = defaults.object(forKey: Key.notchHeightExtension) as? Int ?? 6
         notchHeightExtension = min(max(storedExtension, Self.notchHeightExtensionRange.lowerBound),
                                    Self.notchHeightExtensionRange.upperBound)
+        showDesktopTomato = defaults.object(forKey: Key.showDesktopTomato) as? Bool ?? true
+        desktopTomatoSize = DesktopTomatoSize(rawValue: defaults.integer(forKey: Key.desktopTomatoSize)) ?? .standard
         alwaysOnTop = defaults.bool(forKey: Key.alwaysOnTop)
         opacity = defaults.object(forKey: Key.opacity) as? Double ?? 1
         if let coordinates = defaults.array(forKey: Key.windowPosition) as? [Double],
@@ -104,6 +120,8 @@ final class Settings {
         static let autoCheckUpdates = "updates.autoCheck"
         static let showNotchActivity = "window.showNotchActivity"
         static let notchHeightExtension = "window.notchHeightExtension"
+        static let showDesktopTomato = "window.showDesktopTomato"
+        static let desktopTomatoSize = "window.desktopTomatoSize"
         static let alwaysOnTop = "window.alwaysOnTop"
         static let opacity = "window.opacity"
         static let windowPosition = "window.position"

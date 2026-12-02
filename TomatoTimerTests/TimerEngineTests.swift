@@ -99,7 +99,7 @@ final class TimerEngineTests: XCTestCase {
         let timer = fixture.timer
         let initialDate = fixture.date
         var completed: [TimerPhase] = []
-        timer.tag = "写作"
+        timer.setTaskTag("写作")
         timer.onPhaseFinished = { completed.append($0) }
         timer.start()
 
@@ -121,6 +121,42 @@ final class TimerEngineTests: XCTestCase {
         XCTAssertEqual(session.start, initialDate)
         XCTAssertEqual(session.end, initialDate.addingTimeInterval(3_600))
         XCTAssertEqual(session.duration, 3_600)
+    }
+
+    @MainActor
+    func testTaskTagCanBeEditedDuringFocusWithoutRestartingTimer() {
+        let fixture = Fixture()
+        let timer = fixture.timer
+        timer.start()
+        fixture.advance(60)
+        timer.setTaskTag("  阅读  ")
+        XCTAssertEqual(timer.state, .running)
+        XCTAssertEqual(timer.remaining, 1_440, accuracy: 0.001)
+
+        fixture.advance(1_440)
+        timer.setTaskTag("下一项")
+        XCTAssertEqual(timer.state, .finished)
+        XCTAssertEqual(fixture.sessions.map(\.tag), ["阅读"])
+        XCTAssertEqual(timer.tag, "下一项")
+    }
+
+    @MainActor
+    func testClearingTaskTagDuringPausedFocusClearsRecordedTag() {
+        let fixture = Fixture()
+        let timer = fixture.timer
+        timer.setTaskTag("写作")
+        timer.start()
+        fixture.advance(60)
+        timer.pause()
+        timer.setTaskTag("  ")
+        XCTAssertEqual(timer.state, .paused)
+        XCTAssertNil(timer.tag)
+
+        timer.resume()
+        fixture.advance(1_440)
+        timer.refresh()
+        XCTAssertEqual(fixture.sessions.count, 1)
+        XCTAssertNil(fixture.sessions.first?.tag)
     }
 
     @MainActor
@@ -164,6 +200,20 @@ final class TimerEngineTests: XCTestCase {
         XCTAssertEqual(reloaded.windowPosition, CGPoint(x: -40.5, y: 23.25))
         reloaded.windowPosition = nil
         XCTAssertNil(fixture.reloadSettings().windowPosition)
+    }
+
+    @MainActor
+    func testDesktopTomatoVisibilityAndSizeArePersisted() {
+        let fixture = Fixture()
+        let settings = fixture.settings
+        XCTAssertTrue(settings.showDesktopTomato)
+        XCTAssertEqual(settings.desktopTomatoSize, .standard)
+
+        settings.showDesktopTomato = false
+        settings.desktopTomatoSize = .extraLarge
+        let reloaded = fixture.reloadSettings()
+        XCTAssertFalse(reloaded.showDesktopTomato)
+        XCTAssertEqual(reloaded.desktopTomatoSize, .extraLarge)
     }
 
     @MainActor

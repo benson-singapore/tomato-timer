@@ -12,7 +12,7 @@ final class TimerEngine {
     private(set) var state: TimerState = .idle
     private(set) var completedFocusCount = 0
     private(set) var lastSaveError: Error?
-    var tag: String?
+    private(set) var tag: String?
     var onPhaseFinished: ((TimerPhase) -> Void)?
 
     var remaining: TimeInterval {
@@ -107,6 +107,16 @@ final class TimerEngine {
         alerts?.stop()
         guard canReset else { return }
         moveToIdle(phase)
+    }
+
+    func setTaskTag(_ text: String) {
+        // Settle an expired round with the tag it had at its deadline.
+        refresh()
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        tag = trimmed.isEmpty ? nil : trimmed
+        if phase == .focus && (state == .running || state == .paused) {
+            roundTag = tag
+        }
     }
 
     /// Samples the wall clock. The run-loop timer calls this once per second.

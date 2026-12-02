@@ -60,11 +60,14 @@ final class TomatoPresentation {
         let nextPhase: TimerPhase
     }
 
+    var size: DesktopTomatoSize
     var hovering = false
     var dragging = false
     private(set) var completion: Completion?
     private(set) var completionVersion = 0
     @ObservationIgnored private var feedbackTask: Task<Void, Never>?
+
+    init(size: DesktopTomatoSize) { self.size = size }
 
     func showCompletion(phase: TimerPhase, nextPhase: TimerPhase) {
         completion = Completion(phase: phase, nextPhase: nextPhase)

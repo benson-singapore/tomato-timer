@@ -42,6 +42,7 @@ private struct TimerStatusMenu: View {
         Button("设置…") { app.showSettings() }
         Divider()
         @Bindable var settings = app.settings
+        Toggle("显示桌面番茄", isOn: $settings.showDesktopTomato)
         Toggle("刘海计时提示", isOn: $settings.showNotchActivity)
         if let title = app.updateMenuTitle {
             Divider()

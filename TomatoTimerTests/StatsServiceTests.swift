@@ -75,7 +75,7 @@ final class StatsServiceTests: XCTestCase {
                 now: { now },
                 automaticallyRefresh: false
             )
-            timer.tag = "测试"
+            timer.setTaskTag("测试")
             timer.start()
             now = finish
             timer.refresh()

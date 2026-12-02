@@ -60,6 +60,16 @@ struct SettingsWindow: View {
                         .padding(.top, 4)
                 }
                 SettingsCard("桌面番茄") {
+                    SettingsRow("显示桌面番茄") { switchControl("显示桌面番茄", $settings.showDesktopTomato) }
+                    SettingsRow("番茄大小") {
+                        Picker("番茄大小", selection: $settings.desktopTomatoSize) {
+                            ForEach(DesktopTomatoSize.allCases, id: \.self) { size in
+                                Text(size.label).tag(size)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 112)
+                    }
                     SettingsRow("始终置顶") { switchControl("始终置顶", $settings.alwaysOnTop) }
                     SettingsRow("不透明度") { opacityControl }
                     SettingsRow("刘海计时提示") { switchControl("刘海计时提示", $settings.showNotchActivity) }

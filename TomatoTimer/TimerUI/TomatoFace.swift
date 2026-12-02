@@ -2,6 +2,10 @@ import SwiftUI
 
 struct TomatoFace: View {
     static let panelSize = CGSize(width: 176, height: 160)
+    static func panelSize(for size: DesktopTomatoSize) -> CGSize {
+        CGSize(width: panelSize.width * size.scale, height: panelSize.height * size.scale)
+    }
+
     static let digitsHitBox = CGRect(x: 20, y: 56, width: 136, height: 36)
     static let actionHitBox = CGRect(x: 31, y: 89, width: 114, height: 24)
     private static let drawingSize = CGSize(width: 154, height: 140)
@@ -22,6 +26,8 @@ struct TomatoFace: View {
     private enum FocusTarget { case face, digits, action }
 
     var body: some View {
+        let size = presentation.size
+        let windowSize = Self.panelSize(for: size)
         ZStack {
             groundShadow
             ZStack {
@@ -35,6 +41,8 @@ struct TomatoFace: View {
             .offset(y: presentation.dragging && !reduceMotion ? -5 : 0)
         }
         .frame(width: Self.panelSize.width, height: Self.panelSize.height)
+        .scaleEffect(size.scale)
+        .frame(width: windowSize.width, height: windowSize.height)
         .animation(liftAnimation, value: presentation.dragging)
         .onChange(of: presentation.hovering, initial: true) { _, hovered in
             withAnimation(reduceMotion ? nil : .easeOut(duration: hovered ? 0.12 : 0.16)) {
@@ -136,7 +144,7 @@ struct TomatoFace: View {
                 Button(action: edit) { digitLabel }
                     .buttonStyle(.plain)
                     .focused($focus, equals: .digits)
-                    .accessibilityLabel("修改时长和任务标签")
+                    .accessibilityLabel("修改时长")
                     .accessibilityValue(clock)
             } else {
                 digitLabel.accessibilityLabel("剩余时间").accessibilityValue(clock)
