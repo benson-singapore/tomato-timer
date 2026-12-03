@@ -11,6 +11,7 @@ final class NotchActivityController {
     }
 
     private(set) var completion: Completion?
+    private(set) var isTemporarilyHidden = false
     fileprivate var layout: NotchLayout?
     private let timer: TimerEngine
     private let settings: Settings
@@ -27,7 +28,22 @@ final class NotchActivityController {
         observeVisibility()
     }
 
+    var canTemporarilyHide: Bool { window?.isVisible == true }
+
+    func hideTemporarily() {
+        isTemporarilyHidden = true
+        clearCompletion()
+        updateVisibility()
+    }
+
+    func restoreAfterManualStart() {
+        guard isTemporarilyHidden else { return }
+        isTemporarilyHidden = false
+        updateVisibility()
+    }
+
     func showCompletion(of phase: TimerPhase, nextPhase: TimerPhase) {
+        guard !isTemporarilyHidden else { return }
         completion = Completion(phase: phase, nextPhase: nextPhase)
         updateVisibility()
         feedbackTask?.cancel()
@@ -46,7 +62,7 @@ final class NotchActivityController {
 
     func updateVisibility() {
         if timer.state == .idle || !settings.showNotchActivity { clearCompletion() }
-        guard settings.showNotchActivity, timer.state != .idle, !NSApp.isHidden,
+        guard settings.showNotchActivity, !isTemporarilyHidden, timer.state != .idle, !NSApp.isHidden,
               let nextLayout = NSScreen.screens.lazy.compactMap({
                   NotchLayout($0, heightExtension: self.settings.notchHeightExtension)
               }).first else {
@@ -108,7 +124,8 @@ private struct NotchLayout: Equatable {
     let frame: CGRect
     let controlsHeight: CGFloat
     let cameraWidth: CGFloat
-    let wingWidth: CGFloat
+    let clockWidth: CGFloat
+    let actionWidth: CGFloat
 
     init?(_ screen: NSScreen, heightExtension: Int) {
         guard screen.safeAreaInsets.top > 0,
@@ -118,17 +135,19 @@ private struct NotchLayout: Equatable {
 
         let top = screen.frame.maxY
         let inset = screen.safeAreaInsets.top
-        let sideWidth = min(108, left.width, right.width)
-        guard inset >= 24, sideWidth >= 86 else { return nil }
+        let clockWidth: CGFloat = 72
+        let actionWidth: CGFloat = 36
+        guard inset >= 24, left.width >= clockWidth, right.width >= actionWidth else { return nil }
 
         // The curved camera housing can extend below AppKit's top safe-area inset.
         // Extend only the background so the controls stay aligned with the menu bar.
         let height = inset + CGFloat(heightExtension)
         controlsHeight = inset
         cameraWidth = right.minX - left.maxX
-        wingWidth = sideWidth
-        frame = CGRect(x: left.maxX - sideWidth, y: top - height,
-                       width: cameraWidth + sideWidth * 2, height: height)
+        self.clockWidth = clockWidth
+        self.actionWidth = actionWidth
+        frame = CGRect(x: left.maxX - clockWidth, y: top - height,
+                       width: clockWidth + cameraWidth + actionWidth, height: height)
     }
 }
 
@@ -153,19 +172,21 @@ private struct NotchFace: View {
     private var phase: TimerPhase { activity?.completion?.phase ?? timer.phase }
     private var finished: Bool { activity?.completion != nil || timer.state == .finished }
     private var accent: Color { phase == .focus ? Color(red: 1, green: 0.53, blue: 0.43) : Color(red: 0.64, green: 0.82, blue: 0.64) }
-    private var stage: String { finished ? (phase == .focus ? "专注完成" : "休息结束") : timer.statusText }
+    private var stage: String {
+        finished ? (phase == .focus ? "专注完成" : "休息结束") : timer.statusText
+    }
     private var time: String { finished ? "00:00" : timer.clockText }
 
     var body: some View {
         if let layout = activity?.layout {
             HStack(spacing: 0) {
                 clockWing
-                    .frame(width: layout.wingWidth, height: layout.controlsHeight)
+                    .frame(width: layout.clockWidth, height: layout.controlsHeight)
                 Color.clear
                     .frame(width: layout.cameraWidth)
                     .accessibilityHidden(true)
                 actionWing
-                    .frame(width: layout.wingWidth, height: layout.controlsHeight)
+                    .frame(width: layout.actionWidth, height: layout.controlsHeight)
             }
             .frame(width: layout.frame.width, height: layout.frame.height, alignment: .top)
             .foregroundStyle(.white)
@@ -177,7 +198,7 @@ private struct NotchFace: View {
     }
 
     private var clockWing: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 4) {
             Group {
                 if alertSounds.isRinging {
                     Image(systemName: "bell.fill").foregroundStyle(accent)
@@ -188,7 +209,7 @@ private struct NotchFace: View {
                     }
                 }
             }
-            .frame(width: 20, height: 18)
+            .frame(width: 16, height: 15)
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -207,49 +228,23 @@ private struct NotchFace: View {
                 .frame(height: 2)
                 .accessibilityHidden(true)
             }
-            .accessibilityLabel("剩余时间 \(time)")
+            .accessibilityLabel("\(stage)，剩余时间 \(time)")
+            .help(stage)
         }
-        .padding(.leading, 11)
-        .padding(.trailing, 9)
+        .padding(.horizontal, 6)
     }
 
     private var actionWing: some View {
-        Group {
-            if alertSounds.isRinging {
-                Button(action: action) {
-                    Label("停止响铃", systemImage: "stop.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                        .lineLimit(1)
-                        .padding(.horizontal, 8)
-                        .frame(height: 24)
-                        .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 6))
-                }
-                .buttonStyle(.plain)
-            } else {
-                timerAction
-            }
+        let label = alertSounds.isRinging ? "停止响铃" : actionLabel
+        return Button(action: action) {
+            Image(systemName: alertSounds.isRinging ? "stop.fill" : actionSymbol)
+                .font(.system(size: 10, weight: .semibold))
+                .frame(width: 24, height: 24)
+                .background(.white.opacity(0.15), in: Circle())
         }
-        .padding(.horizontal, 8)
-    }
-
-    private var timerAction: some View {
-        HStack(spacing: 5) {
-            Text(stage)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(accent)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-
-            Button(action: action) {
-                Image(systemName: actionSymbol)
-                    .font(.system(size: 10, weight: .semibold))
-                    .frame(width: 24, height: 24)
-                    .background(.white.opacity(0.15), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(actionLabel)
-            .help(actionLabel)
-        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .help(label)
     }
 
     private var actionSymbol: String {

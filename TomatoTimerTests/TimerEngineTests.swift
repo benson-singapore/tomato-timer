@@ -217,6 +217,40 @@ final class TimerEngineTests: XCTestCase {
     }
 
     @MainActor
+    func testNotchStaysHiddenThroughAutoAdvanceUntilManualStartOrResume() {
+        let fixture = Fixture()
+        let timer = fixture.timer
+        let settings = fixture.settings
+        settings.autoAdvance = true
+        settings.showNotchActivity = false
+        let notch = NotchActivityController(
+            timer: timer, settings: settings, alertSounds: AlertSoundService(settings: settings),
+            primaryAction: {}
+        )
+        timer.onManualRun = { [weak notch] in notch?.restoreAfterManualStart() }
+
+        timer.start()
+        notch.hideTemporarily()
+        fixture.advance(1_500)
+        timer.refresh()
+        XCTAssertEqual(timer.phase, .shortBreak)
+        XCTAssertEqual(timer.state, .running)
+        XCTAssertTrue(notch.isTemporarilyHidden)
+
+        timer.pause()
+        XCTAssertTrue(notch.isTemporarilyHidden)
+        timer.resume()
+        XCTAssertFalse(notch.isTemporarilyHidden)
+
+        notch.hideTemporarily()
+        timer.reset()
+        XCTAssertTrue(notch.isTemporarilyHidden)
+        timer.start()
+        XCTAssertFalse(notch.isTemporarilyHidden)
+        XCTAssertFalse(settings.showNotchActivity)
+    }
+
+    @MainActor
     func testAutoAdvanceReportsCompletedPhaseAndNotifiesWithSoundDisabled() {
         let notifications = NotificationSpy()
         let fixture = Fixture(notifications: notifications)

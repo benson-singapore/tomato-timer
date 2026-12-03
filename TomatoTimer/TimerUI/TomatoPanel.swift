@@ -13,6 +13,7 @@ final class TomatoPanel: NSPanel {
     private let settings: Settings
     private let timer: TimerEngine
     private let alertSounds: AlertSoundService
+    private let notchActivity: NotchActivityController
     private let presentation: TomatoPresentation
     private let showStats: () -> Void
     private let showHistory: () -> Void
@@ -26,11 +27,13 @@ final class TomatoPanel: NSPanel {
 
     init(
         timer: TimerEngine, settings: Settings, alertSounds: AlertSoundService,
+        notchActivity: NotchActivityController,
         showStats: @escaping () -> Void, showHistory: @escaping () -> Void, showSettings: @escaping () -> Void
     ) {
         self.timer = timer
         self.settings = settings
         self.alertSounds = alertSounds
+        self.notchActivity = notchActivity
         self.presentation = TomatoPresentation(size: settings.desktopTomatoSize)
         self.showStats = showStats
         self.showHistory = showHistory
@@ -329,6 +332,9 @@ final class TomatoPanel: NSPanel {
         let menu = NSMenu()
         menu.autoenablesItems = false
         menu.addItem(item("隐藏桌面番茄", #selector(hideDesktopTomato)))
+        if notchActivity.canTemporarilyHide {
+            menu.addItem(item("临时隐藏刘海提示", #selector(hideNotchTemporarily)))
+        }
         menu.addItem(item("始终置顶", #selector(togglePinned), state: settings.alwaysOnTop))
         let opacity = NSMenuItem(title: "不透明度", action: nil, keyEquivalent: "")
         let levels = NSMenu()
@@ -363,6 +369,7 @@ final class TomatoPanel: NSPanel {
         return item
     }
 
+    @objc private func hideNotchTemporarily() { notchActivity.hideTemporarily() }
     @objc private func hideDesktopTomato() { settings.showDesktopTomato = false }
     @objc private func togglePinned() { settings.alwaysOnTop.toggle() }
     @objc private func stopRinging() { alertSounds.stop() }

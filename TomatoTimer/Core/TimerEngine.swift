@@ -13,6 +13,7 @@ final class TimerEngine {
     private(set) var completedFocusCount = 0
     private(set) var lastSaveError: Error?
     private(set) var tag: String?
+    var onManualRun: (() -> Void)?
     var onPhaseFinished: ((TimerPhase) -> Void)?
 
     var remaining: TimeInterval {
@@ -69,6 +70,7 @@ final class TimerEngine {
         alerts?.stop()
         if state == .finished { phase = phaseAfterFinish }
         startRound(at: now())
+        onManualRun?()
     }
 
     private func startRound(at startedAt: Date) {
@@ -91,6 +93,7 @@ final class TimerEngine {
     func resume() {
         guard state == .paused else { return }
         beginRunning(at: now())
+        onManualRun?()
     }
 
     /// Moves to the next phase in idle state. A skipped focus does not count.

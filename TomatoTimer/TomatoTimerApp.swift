@@ -84,15 +84,16 @@ final class TomatoAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         updateChecker.startAutomaticChecks()
-        let panel = TomatoPanel(timer: timer, settings: settings, alertSounds: alertSounds,
-            showStats: { [weak self] in self?.showStats() },
-            showHistory: { [weak self] in self?.showHistory() },
-            showSettings: { [weak self] in self?.showSettings() })
-        self.panel = panel
         let notch = NotchActivityController(timer: timer, settings: settings, alertSounds: alertSounds) { [weak self] in
             self?.performPrimaryAction()
         }
         self.notch = notch
+        let panel = TomatoPanel(timer: timer, settings: settings, alertSounds: alertSounds, notchActivity: notch,
+            showStats: { [weak self] in self?.showStats() },
+            showHistory: { [weak self] in self?.showHistory() },
+            showSettings: { [weak self] in self?.showSettings() })
+        self.panel = panel
+        timer.onManualRun = { [weak notch] in notch?.restoreAfterManualStart() }
         timer.onPhaseFinished = { [weak self] phase in
             guard let self else { return }
             let next = self.timer.nextPhase
